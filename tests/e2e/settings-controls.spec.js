@@ -45,6 +45,9 @@ for (const viewport of [
     });
     for (const theme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      // The page follows the system theme asynchronously; wait for it before
+      // reading theme-dependent styles.
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const cards = settings.locator('[data-slot="card"].settings-card');
       await expect(cards).toHaveCount(1);
       for (const card of await cards.all()) {
@@ -56,8 +59,8 @@ for (const viewport of [
             gradient: style.backgroundImage,
             top: style.getPropertyValue("--edge-top").trim(),
             bottom: style.getPropertyValue("--edge-bottom").trim(),
-            brandTop: style.getPropertyValue("--brand-top").trim(),
-            brandBottom: style.getPropertyValue("--brand-bottom").trim(),
+            deviceTop: style.getPropertyValue("--device-edge-top").trim(),
+            deviceBottom: style.getPropertyValue("--device-edge-bottom").trim(),
             padding: parseFloat(style.paddingLeft),
             left: box.left,
             right: box.right,
@@ -68,18 +71,20 @@ for (const viewport of [
           `${theme}: reading surface is opaque`,
         ).toMatch(/^rgb\(/);
         expect(surface.gradient).toContain("linear-gradient");
-        expect(surface.top).toBe(surface.brandTop);
-        expect(surface.bottom).toBe(surface.brandBottom);
+        expect(surface.top).toBe(surface.deviceTop);
+        expect(surface.bottom).toBe(surface.deviceBottom);
         expect(surface.padding).toBeGreaterThanOrEqual(16);
         expect(surface.left).toBeGreaterThanOrEqual(0);
         expect(surface.right).toBeLessThanOrEqual(viewport.width);
       }
+      // Headings use the display face: wide printed capitals by day, the
+      // pixel face by night.
       for (const heading of await settings.getByRole("heading").all()) {
         expect(
           await heading.evaluate(
             (element) => getComputedStyle(element).fontFamily,
           ),
-        ).toContain("Silkscreen");
+        ).toContain(theme === "dark" ? "Silkscreen" : "Martian Mono");
       }
       const selectors = [
         page.locator(".theme-options"),
@@ -99,10 +104,12 @@ for (const viewport of [
             bottomRight: contains(box.right - 1.5, box.bottom - 1.5),
           };
         });
+        // Dog-eared by night; by day the small rounded corners still take
+        // hits this close in.
         expect(corners).toEqual({
           topLeft: true,
-          topRight: false,
-          bottomLeft: false,
+          topRight: theme === "light",
+          bottomLeft: theme === "light",
           bottomRight: true,
         });
       }
@@ -175,8 +182,8 @@ for (const viewport of [
       });
       expect(geometry.corners).toEqual({
         topLeft: true,
-        topRight: false,
-        bottomLeft: false,
+        topRight: theme === "light",
+        bottomLeft: theme === "light",
         bottomRight: true,
       });
       expect(geometry.width).toBeGreaterThanOrEqual(44);

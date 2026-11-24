@@ -275,3 +275,207 @@ for (const theme of ["light", "dark"])
         ),
       ).not.toBe("none");
     });
+
+// The Dashboard console: today's case on a whole cube beside the course in
+// progress, LED progress segments, a Today instrument with an LCD window, and
+// function keys with sticker legends. Each theme supplies its own colors.
+for (const theme of ["light", "dark"])
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 320, height: 720 },
+    { width: 667, height: 375 },
+  ])
+    test(`dashboard console shows its cube, instrument and keys at ${viewport.width}x${viewport.height} ${theme}`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.addInitScript((theme) => {
+        localStorage.setItem("last-layer-theme", theme);
+        localStorage.setItem(
+          "last-layer.preferences.v1",
+          JSON.stringify({ testData: true }),
+        );
+      }, theme);
+      await page.goto("/home");
+      const panel = page.locator(".dashboard-next");
+      const cube = panel.locator(".dashboard-cube");
+      await expect(cube).toHaveAttribute("aria-hidden", "true");
+      await expect(cube.locator("svg")).toBeVisible();
+      const look = await page.evaluate(() => {
+        // A color custom property as an element sees it, resolved to rgb().
+        const resolve = (el, name) => {
+          const probe = document.createElement("i");
+          probe.style.color = getComputedStyle(el).getPropertyValue(name);
+          el.append(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        const tokens = {
+          U: "--cube-yellow",
+          D: "--cube-white",
+          F: "--cube-green",
+          B: "--cube-blue",
+          R: "--cube-orange",
+          L: "--cube-red",
+        };
+        const cube = document.querySelector(".dashboard-cube");
+        const stickers = [...cube.querySelectorAll("polygon")];
+        const box = cube.querySelector("svg").getBoundingClientRect();
+        const cubeWidth = box.width;
+        // Text beside the cube: each line's own box, not its padded element.
+        const texts = [
+          ...document.querySelectorAll(
+            ".dashboard-next h2, .dashboard-next .course-resume-row :is(strong, p)",
+          ),
+        ].flatMap((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return [...range.getClientRects()].map((r) => r.toJSON());
+        });
+        const overlaps = texts.filter(
+          (r) =>
+            r.left < box.right &&
+            r.right > box.left &&
+            r.top < box.bottom &&
+            r.bottom > box.top,
+        ).length;
+        const today = document.querySelector(".dashboard-today");
+        const lcdWindow = today.querySelector("dl");
+        // Each key's legend: its sticker color, in the key's top-right corner.
+        const keys = [...document.querySelectorAll(".quick-key")].map((key) => {
+          const legend = getComputedStyle(key, "::before");
+          return {
+            sticker: legend.backgroundColor === resolve(key, "--c"),
+            corner:
+              parseFloat(legend.right) <= 24 && parseFloat(legend.top) <= 24,
+          };
+        });
+        const segments = [...document.querySelectorAll(".step-bar i")];
+        const bar = document.querySelector(".step-bar");
+        return {
+          stickers: stickers.length,
+          cubeWidth,
+          themed: stickers.every(
+            (s) =>
+              getComputedStyle(s).fill ===
+              resolve(cube, tokens[s.dataset.color]),
+          ),
+          overlaps,
+          lcd:
+            getComputedStyle(lcdWindow).backgroundColor ===
+            resolve(today, "--lcd-bg"),
+          digits: [...lcdWindow.querySelectorAll("dd")].every(
+            (dd) => getComputedStyle(dd).color === resolve(today, "--lcd-ink"),
+          ),
+          keys,
+          well: getComputedStyle(document.querySelector(".quick-actions"))
+            .backgroundColor,
+          lit: segments.filter((s) => s.classList.contains("done")).length,
+          litColor: segments
+            .filter((s) => s.classList.contains("done"))
+            .every(
+              (s) =>
+                getComputedStyle(s).backgroundColor ===
+                resolve(bar, "--led-on"),
+            ),
+          offColor: segments
+            .filter((s) => !s.classList.contains("done"))
+            .every(
+              (s) =>
+                getComputedStyle(s).backgroundColor ===
+                resolve(bar, "--segment-off"),
+            ),
+          shadows: [".dashboard-next", ".dashboard-learning"].map(
+            (selector) =>
+              getComputedStyle(document.querySelector(selector)).boxShadow,
+          ),
+          fits: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      expect(look.stickers, "a whole cube's three visible faces").toBe(27);
+      // The hero cube at full size beside the course, smaller in the corner
+      // on phones.
+      expect(look.cubeWidth).toBeCloseTo(viewport.width > 700 ? 190 : 76, 0);
+      expect(look.themed, "stickers take the theme's cube colors").toBe(true);
+      expect(look.overlaps, "text stays clear of the cube").toBe(0);
+      expect(look.lcd, "Today reads out on the LCD").toBe(true);
+      expect(look.digits).toBe(true);
+      expect(look.keys).toHaveLength(4);
+      for (const key of look.keys)
+        expect(key).toEqual({ sticker: true, corner: true });
+      expect(look.well, "keys sit in a well").not.toBe("rgba(0, 0, 0, 0)");
+      // The demo learner is part-way through a course.
+      expect(look.lit).toBeGreaterThan(0);
+      expect(look.litColor, "done sections light their LED").toBe(true);
+      expect(look.offColor, "the rest stay dark").toBe(true);
+      if (theme === "light")
+        expect(
+          look.shadows[0],
+          "the console stands above the quiet tier",
+        ).not.toBe(look.shadows[1]);
+      expect(look.fits, "no sideways scrolling").toBe(true);
+      await captureScreenshot(page, {
+        path: info.outputPath("dashboard-console.png"),
+        fullPage: true,
+      });
+    });
+
+// A new learner's console has two path choices; the cube moves aside so
+// each choice keeps room for its text and key.
+for (const theme of ["light", "dark"])
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1024, height: 760 },
+    { width: 320, height: 720 },
+  ])
+    test(`a new learner's path choices clear the cube at ${viewport.width}x${viewport.height} ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto("/home");
+      await expect(page.locator(".path-choice")).toHaveCount(2);
+      const layout = await page.evaluate(() => {
+        const cube = document
+          .querySelector(".dashboard-cube svg")
+          .getBoundingClientRect();
+        const hits = (r) =>
+          r.left < cube.right &&
+          r.right > cube.left &&
+          r.top < cube.bottom &&
+          r.bottom > cube.top;
+        const lines = [
+          ...document.querySelectorAll(
+            ".dashboard-next > h2, .path-choice :is(h3, p)",
+          ),
+        ].flatMap((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return [...range.getClientRects()];
+        });
+        return {
+          overlaps: lines.filter(hits).length,
+          choices: [...document.querySelectorAll(".path-choice")].map(
+            (choice) => {
+              const box = choice.getBoundingClientRect();
+              const key = choice
+                .querySelector("button")
+                .getBoundingClientRect();
+              return {
+                hitsCube: hits(box),
+                // The key keeps clear of its choice's edges.
+                inside:
+                  key.left >= box.left + 8 &&
+                  key.right <= box.right - 8 &&
+                  key.bottom <= box.bottom - 8,
+              };
+            },
+          ),
+        };
+      });
+      expect(layout.overlaps, "text stays clear of the cube").toBe(0);
+      for (const choice of layout.choices)
+        expect(choice).toEqual({ hitsCube: false, inside: true });
+    });

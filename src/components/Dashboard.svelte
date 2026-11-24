@@ -42,6 +42,7 @@
     catalog,
     variant,
     caseDiagram,
+    caseCubeView,
     selected,
     status,
     courseSummaries,
@@ -59,6 +60,10 @@
   <div class="page-toolbar"><h1 class="sr-only">Dashboard</h1></div>
   <div class="dashboard-home">
     <Card class="dashboard-panel dashboard-next">
+      <!-- Decorative: today's case on a whole cube; its panel below names it. -->
+      <div class="dashboard-cube" aria-hidden="true">
+        {@render caseCubeView(featured)}
+      </div>
       {#if started}
         <CourseContinue
           progress={state.progress}

@@ -1,5 +1,9 @@
 /* Design tokens: the cube as an object. Bright stickers set in black
-   plastic, angular and monolithic; true black and neon by night.
+   plastic, angular and monolithic. The two themes are separate 80s
+   identities, not inverses: by day, a molded beige office computer (case,
+   raised panels, cream and taupe keys, LCD windows in charcoal bezels, one
+   office-blue accent; docs/light-mode-brief.md); by night, true black and
+   neon.
    Components read these variables; themes only change the values here. */
 @font-face {
   font-family: "Silkscreen";
@@ -38,22 +42,45 @@
 :root {
   color-scheme: light;
   --font-sans: "Saira Variable", system-ui, sans-serif;
-  --font-display: "Silkscreen", "Martian Mono Variable", monospace;
+  /* Display face for headings, nav keys and panel labels: by day, wide bold
+     monospace capitals like the printed labels on office hardware; by night,
+     the Silkscreen pixel face. */
+  --font-display: "Martian Mono Variable", ui-monospace, monospace;
+  --display-weight: 650;
+  --display-stretch: 112.5%;
   --font-mono:
     "Martian Mono Variable", ui-monospace, "SFMono-Regular", monospace;
   /* Condensed mono for buttons and labels keeps them within narrow phones. */
   --mono-stretch: 87.5%;
   --font-lcd: "DSEG7 Classic", ui-monospace, monospace;
-  /* Brand colors: the wordmark's pink-to-purple fill, which also frames the
-     header, its control tray and the footer keys, and the wordmark's blue
-     offset. They read on both themes, so they don't change with them. */
-  --brand-top: #ff2a6d;
-  --brand-bottom: #9d3cff;
-  --brand-shadow: #3d5cff;
-  --radius: 2px;
-  --radius-lg: 2px;
+  /* Brand colors: the wordmark's fill and its offset, also used for the
+     About title, progress steps and confetti. Printed ink with no offset by
+     day; pink to purple with a blue offset by night. */
+  --brand-top: #2a2722;
+  --brand-bottom: #2a2722;
+  --brand-shadow: transparent;
+  /* The logo fireball and the running timer's flame burn warm by day. */
+  --flame-top: #ffb000;
+  --flame-bottom: #e0262e;
+  /* Device frames: the header, its tray, the timer's windows and panels,
+     Settings and About panels, and the footer keys. By day a molded bevel,
+     lit along the top and shaded along the bottom (display windows swap in
+     their charcoal bezel); the brand gradient by night. */
+  --device-edge-top: var(--bevel-light);
+  --device-edge-bottom: var(--bevel-shade);
+  /* A border image for frames drawn that way (About panels); by day the
+     plain frame color draws them, so the rounded corners hold. */
+  --frame-image: none;
+  --radius: 3px;
+  --radius-lg: 4px;
   --cut: 14px;
-  --frame-width: 2px;
+  /* Corners: by day the dog-eared cuts are sanded down into small, even
+     rounded corners, sized at --rounding × each frame's --cut; by night
+     they stay sharp cuts (--chamfer: 1) with square corners. */
+  --chamfer: 0;
+  --rounding: 0.4;
+  /* Frames: a 1px molded seam by day; a 2px neon frame by night. */
+  --frame-width: 1px;
 
   /* Sticker colors. Dark mode swaps in their neon counterparts. */
   --cube-red: #e0262e;
@@ -72,52 +99,151 @@
     var(--cube-white) 0
   );
 
-  --page: #e9e7e1;
-  --grid: #0a0a0a0d;
-  --surface: #ffffff;
-  --surface-soft: #f3f2ee;
-  --surface-accent: #e4e2db;
-  --ink: #0a0a0a;
-  --muted: #57534c;
-  --line: #d3d0c7;
-  --frame: #0a0a0a;
-  --blue: #0b45c4;
-  --focus: #0b45c4;
+  /* By day: the case (page), raised molding (panels), and the light and
+     shade that draw a molded edge in place of an outline. The page is plain
+     plastic, with no grid. */
+  --page: #ddd6c5;
+  --grid: transparent;
+  --surface: #ebe5d7;
+  --surface-soft: #e3dccc;
+  --surface-accent: #d8d0bd;
+  --ink: #1d1b17;
+  --muted: #5c5547;
+  --line: #cbc1ad;
+  --bevel-light: #faf7ef;
+  --bevel-shade: #aaa089;
+  /* A display window's charcoal surround: LCDs and start-light pods. */
+  --bezel: #3d3933;
+  /* The seam where keys and controls meet the case. */
+  --frame: #968c77;
+  --blue: #1d4a94;
+  --focus: #1d4a94;
   --yellow: var(--cube-yellow);
   --signal: var(--cube-yellow);
-  --signal-ink: #0a0a0a;
+  --signal-ink: var(--mod-ink);
   --signal-glow: transparent;
-  --key: #ffffff;
-  --key-ink: #0a0a0a;
-  --key-frame: #0a0a0a;
-  --key-shadow: inset 0 -2px 0 #0a0a0a1f, 3px 3px 0 #0a0a0a;
-  --key-shadow-pressed: inset 0 2px 3px #0a0a0a33, 1px 1px 0 #0a0a0a;
+  /* Sculpted cream keycaps: a lit top edge, a darker lip, a soft shadow on
+     the case and straight-down travel. */
+  --key: #f3eee2;
+  --key-ink: #1d1b17;
+  --key-frame: #9b917c;
+  --key-shadow:
+    inset 0 1px 0 #fffdf8, inset 0 -3px 0 #d4cab4, 0 1px 0 #7f7663,
+    0 3px 4px -1px #3a302038;
+  --key-shadow-pressed: inset 0 2px 3px #3a302033, 0 0 0 transparent;
   --key-face: var(--key);
-  --signal-face: var(--signal);
-  --signal-lip: #b89400;
+  /* Signal keys (primary actions, the cube's play key) are taupe
+     modifier keys by day. */
+  --signal-face: var(--mod-key-face);
+  --signal-lip: #514b40;
+  /* Modifier keys, the darker half of a two-tone keyboard: the header's
+     Command key, the timer's start key and, by day, every primary action. */
+  --mod-key: #6c6557;
+  --mod-ink: #f6f2e8;
+  --mod-key-face: linear-gradient(#766f61, #655e51);
+  --mod-key-edge: #4c463c;
+  --mod-key-shadow:
+    inset 0 1px 0 #8f8878, inset 0 -3px 0 #514b40, 0 1px 0 #3b3731,
+    0 3px 4px -1px #3a302047;
+  --mod-start-shadow: var(--mod-key-shadow);
+  /* Chassis switches (the nav by day): a pressed switch sinks by its travel
+     onto a shaded face. Each indicator LED sits in a charcoal bezel: grey
+     when off, and the one indicator green when lit. */
+  --switch-travel: 3px;
+  --switch-sunk-face: #e4ddcd;
+  --switch-sunk-shadow: inset 0 2px 4px #3a302040, inset 0 -1px 0 #faf7ef;
+  --led-on: #2fbf55;
+  --bulb-off: #7d7564;
+  --bulb-ring: 0 0 0 2px var(--bezel);
+  /* The bulbs sit on the chassis above their switches, not on the keys: how
+     far above each key's inner top edge a bulb's top sits, the room the nav
+     leaves above its first row, and the gap between wrapped rows. */
+  --bulb-rise: 18px;
+  --nav-lamp-space: 18px;
+  --nav-row-gap: 26px;
   /* Depth and hardware detail. */
   --panel-face: var(--surface);
-  --panel-depth: 4px 4px 0 #0a0a0a14;
-  --recess: inset 0 2px 3px #0a0a0a1f;
-  --raise: inset 0 -2px 0 #0a0a0a1a;
+  /* Raised molding casts a short, soft shadow onto the case. */
+  --panel-depth: 0 1px 1px #3a302024, 0 6px 14px -8px #3a302052;
+  --recess: inset 0 2px 3px #2a27221f;
+  --raise: inset 0 -2px 0 #2a27221a;
+  /* A shade under the top edge of a pressed key. */
+  --press-shade: #2a272240;
   /* One soft blue lights every hovered edge and glow. */
-  --hover-edge: #3f72d6;
-  /* Headings: a brighter blue than links, still 4.5:1 on the page. */
-  --title: #1a5ee3;
+  --hover-edge: #3d6bb3;
+  /* Headings are printed in ink by day; blue is kept for links, focus and
+     selection. */
+  --title: var(--ink);
   --glow-color: var(--hover-edge);
   --glow-strength: 22%;
-  --top-light: transparent;
-  --led-off: #c9c6bd;
-  --good: #00753a;
+  /* By day the case is lit from above and has a faint plastic grain. */
+  --top-light: #f5f0e5;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .19 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --led-off: #cfc6b2;
+  --good: #00652f;
   --good-soft: #cfeedd;
   --warn: #7a4d00;
   --warn-soft: #ffe58a;
   --danger: #b0161e;
+  /* The cube's plastic between stickers stays black in both themes. */
   --housing: #0a0a0a;
-  --plate: #0a0a0a;
-  --plate-ink: #f4f4f0;
-  --plate-muted: #a8a8a1;
-  --plate-line: #2c2c30;
+  /* Faceplates: the header, clock, readouts and About screens. The same
+     molding as every panel by day; black by night. */
+  --plate: var(--surface);
+  --plate-ink: #1d1b17;
+  --plate-muted: #5c5547;
+  --plate-line: var(--line);
+  --plate-soft: #2a27220a;
+  --plate-title: var(--title);
+  --plate-blue: var(--blue);
+  --plate-focus: var(--blue);
+  --plate-good: var(--good);
+  --plate-warn: var(--warn);
+  --plate-recess: inset 0 0 0 1px var(--plate-line), inset 0 3px 8px #2a272240;
+  /* Keys set into a faceplate, and the LEDs beside their labels. */
+  --plate-key: var(--key);
+  --plate-key-frame: var(--frame);
+  --plate-key-shadow: var(--key-shadow);
+  --plate-key-raised: var(--key-shadow);
+  --plate-led-off: var(--led-off);
+  /* Range keys on the trend panel. */
+  --range-key: var(--key);
+  /* The header's recessed tray for its keys. */
+  --tray: #d6cebb;
+  --tray-shadow: inset 0 2px 3px #3a302033, 0 1px 0 var(--bevel-light);
+  /* A domed rivet (glint, dome, rim and seat) by night; molded panels have
+     none by day. */
+  --rivet: transparent 0 0;
+  /* The clock's vent (night only): dark slots between lit ridges. */
+  --vent-slot: #3a3731;
+  --vent-ridge: #f3f1eb;
+  --vent-ridge-shade: #c2beb2;
+  /* Start lights: the pod (a display window in its charcoal bezel by day),
+     unlit lens tints, a ring round each lens, and how strongly a lit lamp's
+     halo shows. */
+  --lamp-housing: var(--bezel);
+  --lamp-red-off: #5b302c;
+  --lamp-yellow-off: #575027;
+  --lamp-green-off: #29432f;
+  --lens-ring: 0 0 transparent;
+  --lens-off-base: #2a2722;
+  --lamp-halo: 55%;
+  /* Header status lights get a bezel ring so white shows on beige. */
+  --signal-ring: 0 0 0 1px var(--bezel);
+  /* The finish flag: ink and cream checks, SOLVED! on an LCD plate. */
+  --flag-dark: var(--frame);
+  --flag-light-top: var(--surface);
+  --flag-light-bottom: var(--surface);
+  --solved-face: var(--lcd-bg);
+  --solved-fill: linear-gradient(var(--lcd-ink), var(--lcd-ink));
+  --solved-shadow: transparent;
+  /* The start countdown: shown on the LCD by day, so its lamp-colored
+     words take an ink outline instead of a glow. */
+  --signboard: var(--lcd-bg);
+  --countdown-glow: 0%;
+  --countdown-outline:
+    -2px -2px 0 var(--frame), 2px -2px 0 var(--frame), -2px 2px 0 var(--frame),
+    2px 2px 0 var(--frame), 4px 4px 0 var(--frame);
   --lcd-bg: #c4caa8;
   --lcd-ink: #161b0e;
   --lcd-ghost: #161b0e14;
@@ -130,7 +256,30 @@
   --lcd-faster: #00753a;
   --lcd-slower: #b0161e;
   --lcd-slower-glow: none;
-  --shadow-pop: 6px 6px 0 #0a0a0a;
+  --shadow-pop: 0 8px 24px -8px #3a302066, 0 1px 2px #3a302033;
+  /* The Dashboard console (the header uses its face and depth too): a
+     top-lit console that stands proud of quieter panels, an instrument with
+     an LCD window, LED progress segments, and function keys set in a well. */
+  --header-face: linear-gradient(#f5f0e5, var(--plate) 70%);
+  --console-face: linear-gradient(#f8f4eb, var(--surface) 60%);
+  --console-depth: 0 1px 1px #3a302029, 0 16px 30px -16px #3a302088;
+  --quiet-depth: 0 1px 1px #3a30201c;
+  --instrument-face: linear-gradient(#4d4840, var(--bezel) 40%);
+  --instrument-ink: #ece6d8;
+  --instrument-label: #bcb4a2;
+  --instrument-bevel-light: #625c52;
+  --instrument-bevel-shade: #26231f;
+  --segment-off: #4a453d;
+  --segment-lip: 0 1px 0 var(--bevel-light);
+  --well: #d3cab6;
+  --well-shadow:
+    inset 0 3px 6px #3a302040, inset 0 0 0 1px #3a30201a,
+    0 1px 0 var(--bevel-light);
+  --fkey-face: radial-gradient(130% 90% at 50% 0%, #fffdf7, var(--key) 65%);
+  --fkey-shadow:
+    inset 0 1px 0 #ffffff, inset 0 -5px 0 #d6ccb6, 0 1px 0 #7f7663,
+    0 6px 8px -3px #3a302052;
+  --hero-shadow: drop-shadow(0 12px 10px #3a302038);
   --backdrop: #0a0a0ab3;
   --glow: 0 0 0 transparent;
 
@@ -145,7 +294,7 @@
   --popover-foreground: var(--ink);
   --accent: var(--surface-accent);
   --accent-foreground: var(--ink);
-  --diagram-muted: #d0cdc4;
+  --diagram-muted: #d3cab7;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -194,8 +343,77 @@
   --warn-soft: #2e2805;
   --danger: #ff6b7d;
   --housing: #000000;
+  --brand-top: #ff2a6d;
+  --brand-bottom: #9d3cff;
+  --brand-shadow: #3d5cff;
+  --flame-top: var(--brand-top);
+  --flame-bottom: var(--brand-bottom);
+  --device-edge-top: var(--brand-top);
+  --device-edge-bottom: var(--brand-bottom);
+  --frame-image: linear-gradient(
+      var(--device-edge-top),
+      var(--device-edge-bottom)
+    )
+    1;
+  --radius: 2px;
+  --radius-lg: 2px;
+  --chamfer: 1;
+  --frame-width: 2px;
+  --rounding: 0;
+  --mod-key: #1c1c21;
+  --mod-ink: #f4f4f0;
+  --mod-key-face: linear-gradient(#2c2c32, #141417);
+  --mod-key-edge: #6b6b74;
+  --mod-key-shadow: inset 0 1px 0 #ffffff26, 0 2px 0 #000;
+  --mod-start-shadow: 0 0 transparent;
+  --font-display: "Silkscreen", "Martian Mono Variable", monospace;
+  --display-weight: 400;
+  --display-stretch: 100%;
+  --nav-lamp-space: 0px;
+  --nav-row-gap: 14px;
+  --press-shade: #000000b3;
   --plate: #0a0a0b;
+  --plate-ink: #f4f4f0;
+  --plate-muted: #a8a8a1;
   --plate-line: #26262b;
+  --plate-soft: #ffffff0f;
+  --plate-title: #5cbcff;
+  --plate-blue: #6aa6ff;
+  --plate-focus: var(--cube-yellow);
+  --plate-good: var(--cube-green);
+  --plate-warn: var(--cube-yellow);
+  --plate-recess: inset 0 0 0 1px var(--plate-line), inset 0 3px 12px #000000a6;
+  --plate-key: #1c1c21;
+  --plate-key-frame: #3a3a41;
+  --plate-key-shadow: 0 0 transparent;
+  --plate-key-raised: inset 0 1px 0 #ffffff1f, 0 2px 0 #000;
+  --plate-led-off: #2c2c31;
+  --range-key: var(--plate);
+  --tray: #000;
+  --tray-shadow: inset 0 2px 5px #000000cc, 0 1px 0 #ffffff14;
+  --rivet:
+    #ffffffe6 0 1.2px, #b4b4bd 1.8px 2.8px, #74747e 3.2px 4px, #000 4.3px 5.2px,
+    transparent 5.6px;
+  --vent-slot: #000;
+  --vent-ridge: #5c5c66;
+  --vent-ridge-shade: #34343b;
+  --lamp-housing: #000000;
+  --lamp-red-off: #3a1c1f;
+  --lamp-yellow-off: #3a3012;
+  --lamp-green-off: #132e22;
+  --lens-ring: 0 0 transparent;
+  --lens-off-base: #000;
+  --lamp-halo: 100%;
+  --signal-ring: 0 0 transparent;
+  --flag-dark: #0a0a0a;
+  --flag-light-top: var(--brand-top);
+  --flag-light-bottom: var(--brand-bottom);
+  --solved-face: #000;
+  --solved-fill: linear-gradient(var(--brand-top), var(--brand-bottom));
+  --solved-shadow: var(--brand-shadow);
+  --signboard: var(--plate);
+  --countdown-glow: 60%;
+  --countdown-outline: 3px 3px 0 #000;
   --lcd-bg: #010805;
   --lcd-ink: #2bff88;
   --lcd-ghost: #2bff8812;
@@ -208,6 +426,25 @@
   --lcd-slower: var(--cube-red);
   --lcd-slower-glow: 0 0 6px #ff2e4d99, 0 0 22px #ff2e4d40;
   --shadow-pop: 0 0 0 1px #34343a, 0 0 60px #3d8bff26;
+  /* The Dashboard console by night: black plates and neon, with LED
+     segments and the instrument's LCD in the timer's green. */
+  --grain: none;
+  --header-face: linear-gradient(var(--plate), var(--plate));
+  --console-face: var(--panel-face);
+  --console-depth: var(--panel-depth);
+  --quiet-depth: var(--panel-depth);
+  --bezel: #000000;
+  --instrument-face: linear-gradient(var(--plate), var(--plate));
+  --instrument-ink: var(--plate-ink);
+  --instrument-label: var(--plate-muted);
+  --led-on: var(--lcd-ink);
+  --segment-off: #1d1d22;
+  --segment-lip: 0 0 0 1px #26262b;
+  --well: #000000;
+  --well-shadow: inset 0 2px 6px #000000, inset 0 0 0 1px #26262b;
+  --fkey-face: var(--key-face);
+  --fkey-shadow: var(--key-shadow);
+  --hero-shadow: drop-shadow(0 0 18px #9d3cff40);
   --backdrop: #000000d9;
   --glow: 0 0 18px var(--signal-glow);
   --diagram-muted: #3a3a40;
@@ -221,12 +458,14 @@
   /* A uniform cubie lattice, lit from above. */
   background:
     radial-gradient(120% 70% at 50% -20%, var(--top-light), transparent 70%),
+    var(--grain),
     linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 24px 24px,
     var(--page);
-  background-attachment: fixed, scroll, scroll, scroll;
+  background-attachment: fixed, scroll, scroll, scroll, scroll;
 }
 :where(h1, h2, h3) {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
 }

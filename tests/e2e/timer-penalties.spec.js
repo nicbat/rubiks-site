@@ -127,8 +127,11 @@ for (const viewport of [
       await expect(ao5).toHaveText("DNF");
       for (const button of await history.getByRole("button").all()) {
         const box = await button.boundingBox();
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.width).toBeGreaterThanOrEqual(44);
+        // Firefox can report a 44px target as 43.999996. Normalize
+        // floating-point noise while retaining the 44px minimum.
+        const round = (value) => Math.round(value * 1000) / 1000;
+        expect(round(box.height)).toBeGreaterThanOrEqual(44);
+        expect(round(box.width)).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
       }

@@ -175,7 +175,8 @@ for (const viewport of [
       for (const button of await navigation.getByRole("button").all()) {
         await expect(button).toBeInViewport();
       }
-      // Nav labels use the headings' pixel face and each fits on one line.
+      // Nav labels use the headings' display face (wide printed capitals in
+      // the default light theme) and each fits on one line.
       const labels = await navigation.getByRole("button").evaluateAll((els) =>
         els.map((el) => {
           const range = document.createRange();
@@ -189,7 +190,7 @@ for (const viewport of [
         }),
       );
       for (const { label, font, oneLine } of labels) {
-        expect(font, label).toContain("Silkscreen");
+        expect(font, label).toContain("Martian Mono");
         expect(oneLine, `${label} stays on one line`).toBe(true);
       }
       if (name === "Algorithm library") {

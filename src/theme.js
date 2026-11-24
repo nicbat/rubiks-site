@@ -29,7 +29,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", dark ? "#111214" : "#e9e3d6");
+    ?.setAttribute("content", dark ? "#111214" : "#ddd6c5");
   notifyPreference?.();
 }
 

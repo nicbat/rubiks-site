@@ -229,8 +229,8 @@
                 x2="0"
                 y2={timerFire.height}
               >
-                <stop offset="0" style="stop-color: var(--brand-top)" />
-                <stop offset="1" style="stop-color: var(--brand-bottom)" />
+                <stop offset="0" style="stop-color: var(--flame-top)" />
+                <stop offset="1" style="stop-color: var(--flame-bottom)" />
               </linearGradient>
               <linearGradient
                 id="timer-fire-core"
@@ -242,11 +242,11 @@
               >
                 <stop
                   offset="0"
-                  style="stop-color: color-mix(in srgb, var(--brand-top), #fff 45%)"
+                  style="stop-color: color-mix(in srgb, var(--flame-top), #fff 45%)"
                 />
                 <stop
                   offset="1"
-                  style="stop-color: color-mix(in srgb, var(--brand-bottom), #fff 35%)"
+                  style="stop-color: color-mix(in srgb, var(--flame-bottom), #fff 35%)"
                 />
               </linearGradient>
               {#each timerFire.frames as runs, i}
