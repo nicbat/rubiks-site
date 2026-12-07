@@ -41,8 +41,13 @@ for (const viewport of [
       const row = await page.locator(".timer-clock-row").boundingBox();
       for (const item of await page.locator(".timer-clock-row > *").all()) {
         const box = await item.boundingBox();
-        expect(box.x).toBeGreaterThanOrEqual(row.x);
-        expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width);
+        // Firefox can report an exact fit with floating-point noise (a
+        // millionth of a pixel); compare to a thousandth.
+        const round = (value) => Math.round(value * 1000) / 1000;
+        expect(round(box.x)).toBeGreaterThanOrEqual(round(row.x));
+        expect(round(box.x + box.width)).toBeLessThanOrEqual(
+          round(row.x + row.width),
+        );
       }
       await captureScreenshot(page.locator(".timer-clock-panel"), {
         path: testInfo.outputPath(
@@ -136,9 +141,13 @@ for (const viewport of [
       expect(part.x).toBeGreaterThanOrEqual(box.x);
       expect(part.x + part.width).toBeLessThanOrEqual(box.x + box.width);
     }
-    // The decorative vent sits between the window and the start key.
+    // The decorative vent is night-only: the day's molded case has none.
+    // By night it sits between the window and the start key.
     const vent = panel.locator(".timer-vent");
     await expect(vent).toHaveAttribute("aria-hidden", "true");
+    await expect(vent).toBeHidden();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(vent).toBeVisible();
     const [clockBox, ventBox, toggleBox] = await Promise.all([
       page.getByLabel("Solve time", { exact: true }).boundingBox(),
       vent.boundingBox(),

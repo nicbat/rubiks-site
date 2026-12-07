@@ -1,11 +1,12 @@
 /* Theme values live in tokens.css; this file holds the theme controls. */
-/* The header's controls: a recessed tray of dark metal keys. Color on the
-   keys stays for state (Settings open, sync warnings), so the nav's five
-   sticker colors keep meaning places. */
+/* The header's controls: a recessed tray of modifier keys, warm gray by
+   day and dark metal by night. Color on the keys stays for state (Settings
+   open, sync warnings), so the nav's five sticker colors keep meaning
+   places. */
 .header-actions {
-  /* Framed in the header's brand gradient. */
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  /* Framed like the header. */
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --edge-width: var(--frame-width);
   --cut: 10px;
   display: flex;
@@ -14,28 +15,25 @@
   padding: 6px;
   background:
     var(--chamfer-lines),
-    linear-gradient(#000, #000) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--tray), var(--tray)) padding-box,
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
   border: var(--edge-width) solid transparent;
-  box-shadow:
-    inset 0 2px 5px #000000cc,
-    0 1px 0 #ffffff14;
+  box-shadow: var(--tray-shadow);
 }
 .header-actions .icon-button {
   /* Keys sit a step below the tray frame so the tray stays the outline. */
-  --edge: #6b6b74;
+  --edge: var(--mod-key-edge);
   --edge-width: var(--frame-width);
   --cut: 7px;
   justify-content: center;
   align-items: center;
   min-width: 44px;
   min-height: 44px;
-  color: var(--ink);
-  background: var(--chamfer-lines), linear-gradient(#2c2c32, #141417);
+  color: var(--mod-ink);
+  background: var(--chamfer-lines), var(--mod-key-face);
   border: var(--edge-width) solid var(--edge);
-  box-shadow:
-    inset 0 1px 0 #ffffff26,
-    0 2px 0 #000;
+  box-shadow: var(--mod-key-shadow);
   transition:
     border-color 0.15s,
     box-shadow 0.15s,
@@ -52,8 +50,7 @@
     --edge-glow: color-mix(in srgb, var(--edge) 25%, transparent);
     --edge-glow-soft: color-mix(in srgb, var(--edge) 8%, transparent);
     box-shadow:
-      inset 0 1px 0 #ffffff26,
-      0 2px 0 #000,
+      var(--mod-key-shadow),
       inset 0 0 12px color-mix(in srgb, var(--edge) 35%, transparent);
   }
 }
@@ -64,6 +61,79 @@
 .header-actions .icon-button svg {
   width: 18px;
   height: 18px;
+}
+/* The nav row's day/night switch: a slide switch set into the chassis at
+   the right of the keys. Its cap sits left with a sun by day and right with
+   a moon by night; the 28px travel is the same for either frame width. */
+.theme-switch {
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 44px;
+  margin-left: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.theme-switch-track {
+  position: relative;
+  box-sizing: border-box;
+  width: 56px;
+  height: 28px;
+  border: var(--frame-width) solid var(--key-frame);
+  border-radius: var(--radius);
+  background: var(--tray);
+  box-shadow: var(--tray-shadow);
+}
+.theme-switch-cap {
+  --cap: calc(26px - 2 * var(--frame-width));
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--cap);
+  height: var(--cap);
+  color: var(--key-ink);
+  border: 1px solid var(--key-frame);
+  border-radius: 1px;
+  background: var(--key-face);
+  box-shadow: var(--raise);
+  transition:
+    transform 0.12s,
+    border-color 0.15s;
+}
+.theme-switch .theme-switch-cap svg {
+  width: 14px;
+  height: 14px;
+}
+.theme-switch[aria-checked="true"] .theme-switch-cap {
+  transform: translateX(28px);
+}
+.theme-switch[aria-checked="false"] .theme-switch-cap svg:last-child,
+.theme-switch[aria-checked="true"] .theme-switch-cap svg:first-child {
+  display: none;
+}
+@media (hover: hover) {
+  .theme-switch:hover .theme-switch-cap {
+    border-color: var(--hover-edge);
+  }
+}
+/* Phones give the keys the whole row; the switch sits under them, still at
+   the right. */
+@media (max-width: 700px) {
+  .nav-wrap {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+  }
+  .theme-switch {
+    margin-left: 0;
+  }
 }
 .theme-control {
   display: flex;

@@ -1,8 +1,11 @@
 import { test, expect } from "./fixtures.js";
 
-// Framed rectangles are dog-eared at the top right and bottom left. Each
-// angled edge must match the straight frame, and hover lighting must treat it
-// like any other edge.
+// By night, framed rectangles are dog-eared at the top right and bottom left.
+// Each angled edge must match the straight frame, and hover lighting must
+// treat it like any other edge. By day the cuts are sanded down into small,
+// even rounded corners.
+
+// The 45° frame cuts belong to the dark theme only.
 
 async function courseCard(page, { theme = "dark", hover = true } = {}) {
   await page.setViewportSize({ width: 1024, height: 760 });
@@ -16,6 +19,7 @@ async function courseCard(page, { theme = "dark", hover = true } = {}) {
   else await page.mouse.move(1, 1);
   const frame = await card.evaluate((el) => ({
     width: parseFloat(getComputedStyle(el).borderBottomWidth),
+    color: getComputedStyle(el).borderBottomColor,
     cut: parseFloat(getComputedStyle(el).getPropertyValue("--cut")),
   }));
   const corners = {
@@ -76,24 +80,82 @@ test("hovered panel glow follows both dog-eared corners", async ({ page }) => {
   }
 });
 
+test("light panels are raised molding that stays still under the pointer", async ({
+  page,
+}) => {
+  const read = (card) =>
+    card.evaluate((el) => {
+      const css = getComputedStyle(el);
+      const light = (color) =>
+        color
+          .match(/\d+/g)
+          .slice(0, 3)
+          .reduce((sum, value) => sum + Number(value), 0);
+      return {
+        top: light(css.borderTopColor),
+        left: light(css.borderLeftColor),
+        bottom: light(css.borderBottomColor),
+        right: light(css.borderRightColor),
+        face: light(css.backgroundColor),
+        shadow: css.boxShadow,
+      };
+    });
+  await courseCard(page, { theme: "light", hover: false });
+  const card = page.locator(".course-card").first();
+  const rest = await read(card);
+  // Lit along the top and left, shaded along the bottom and right: a bevel
+  // around the face, not an outline darker than it on every side.
+  expect(rest.top).toBeGreaterThan(rest.face);
+  expect(rest.left).toBeGreaterThan(rest.face);
+  expect(rest.bottom).toBeLessThan(rest.face);
+  expect(rest.right).toBeLessThan(rest.face);
+  expect(rest.shadow, "a soft, blurred shadow").toMatch(
+    /\) 0px \d+px [1-9]\d*px/,
+  );
+  if (!(await page.evaluate(() => matchMedia("(hover: hover)").matches)))
+    return;
+  const box = await card.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+  expect(await read(card), "panels are not controls; no hover glow").toEqual(
+    rest,
+  );
+});
+
 test("each angled edge is as thick as the straight frame", async ({ page }) => {
-  // Light mode at rest: a black frame on a white panel and pale page, with no
-  // glow to blur the measurement.
+  // Dark mode at rest: a gray frame between a near-black panel and the black
+  // page, with no glow to blur the measurement.
   const { box, frame, corners } = await courseCard(page, {
-    theme: "light",
+    theme: "dark",
     hover: false,
   });
   const span = Array.from({ length: 16 }, (_, i) => i);
   const bottom = box.y + box.height;
   // A vertical scan across the bottom frame, well away from both corners.
   const across = span.map((i) => [box.x + box.width / 2, bottom - 12 + i]);
-  // Coverage sums how much of the black frame each scan crosses: 0 for the
-  // white panel or pale page, 1 for a fully dark frame pixel, partial for
-  // antialiased edge pixels.
+  // The frame's brightness, and the brighter of the panel and page beside it
+  // (a 3×3 patch's darkest pixel skips grid lines).
+  const high = Math.max(...frame.color.match(/\d+/g).slice(0, 3).map(Number));
+  const patch = (x, y) =>
+    [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => [x + dx, y + dy]));
+  const darkest = async (x, y) =>
+    Math.min(
+      ...(await pixels(page, { x, y }, patch(x, y))).map((rgb) =>
+        Math.max(...rgb),
+      ),
+    );
+  const low = Math.max(
+    await darkest(box.x + box.width / 2, bottom - 20),
+    await darkest(box.x + box.width / 2, bottom + 20),
+  );
+  expect(high - low, "frame stands out from panel and page").toBeGreaterThan(
+    20,
+  );
+  // Coverage sums how much of the frame each scan crosses: 0 for the panel
+  // or page, 1 for a full frame pixel, partial for antialiased edge pixels.
   const coverage = (row) =>
     row.reduce((sum, rgb) => {
       const level = Math.max(...rgb);
-      return sum + Math.min(1, Math.max(0, (215 - level) / (215 - 10)));
+      return sum + Math.min(1, Math.max(0, (level - low) / (high - low)));
     }, 0);
   const straightWidth = coverage(
     await pixels(page, { x: across[0][0], y: bottom }, across),
@@ -142,7 +204,7 @@ test("hover lighting is the same outside straight and angled edges", async ({
   }
 });
 
-test("the header, its controls, nav keys, buttons and panels share the dog-ear", async ({
+test("the header, its controls, nav keys, buttons and panels share their corners", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1024, height: 760 });
@@ -156,26 +218,63 @@ test("the header, its controls, nav keys, buttons and panels share the dog-ear",
     "course card": page.locator(".course-card").first(),
     "card button": page.locator(".course-card .secondary").first(),
   };
-  for (const [name, target] of Object.entries(targets)) {
-    await target.scrollIntoViewIfNeeded();
-    // Clipped areas do not receive hits, so hit-testing 1.5px inside each
-    // corner shows which corners are cut.
-    const hits = await target.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const inside = (x, y) => el.contains(document.elementFromPoint(x, y));
-      return {
-        topLeft: inside(r.left + 1.5, r.top + 1.5),
-        topRight: inside(r.right - 1.5, r.top + 1.5),
-        bottomLeft: inside(r.left + 1.5, r.bottom - 1.5),
-        bottomRight: inside(r.right - 1.5, r.bottom - 1.5),
-      };
-    });
-    expect(hits, name).toEqual({
-      topLeft: true,
-      topRight: false,
-      bottomLeft: false,
-      bottomRight: true,
-    });
+  for (const theme of ["dark", "light"]) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+    for (const [name, target] of Object.entries(targets)) {
+      await target.scrollIntoViewIfNeeded();
+      // Clipped and rounded-off areas do not receive hits. A point 0.45 cuts
+      // in from each corner along the diagonal lies inside a 45° cut but
+      // outside a small rounded corner, so hits there show which corners are
+      // cut.
+      const { hits, radii, cut } = await target.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const cut = parseFloat(style.getPropertyValue("--cut"));
+        const d = cut * 0.45;
+        const inside = (x, y) => el.contains(document.elementFromPoint(x, y));
+        return {
+          cut,
+          hits: {
+            topLeft: inside(r.left + d, r.top + d),
+            topRight: inside(r.right - d, r.top + d),
+            bottomLeft: inside(r.left + d, r.bottom - d),
+            bottomRight: inside(r.right - d, r.bottom - d),
+          },
+          radii: [
+            style.borderTopLeftRadius,
+            style.borderTopRightRadius,
+            style.borderBottomLeftRadius,
+            style.borderBottomRightRadius,
+          ].map(parseFloat),
+        };
+      });
+      if (theme === "dark") {
+        expect(hits, `${theme} ${name} is dog-eared`).toEqual({
+          topLeft: true,
+          topRight: false,
+          bottomLeft: false,
+          bottomRight: true,
+        });
+        expect(radii, `${theme} ${name} corners are square`).toEqual([
+          0, 0, 0, 0,
+        ]);
+      } else {
+        expect(hits, `${theme} ${name} has no cut corners`).toEqual({
+          topLeft: true,
+          topRight: true,
+          bottomLeft: true,
+          bottomRight: true,
+        });
+        // Sanded down, not bubbly: all four corners alike, and small beside
+        // the cut they replace.
+        expect(new Set(radii).size, `${theme} ${name} corners match`).toBe(1);
+        expect(
+          radii[0],
+          `${theme} ${name} corners are rounded`,
+        ).toBeGreaterThan(1);
+        expect(radii[0]).toBeLessThan(cut / 2);
+      }
+    }
   }
 });
 
@@ -332,16 +431,27 @@ test("the header and its tray are framed in the brand gradient", async ({
   await page.mouse.move(1, 1);
   const header = page.locator(".header");
   const tray = page.locator(".header-actions");
-  const keyWidth = await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("button", { name: "Timer" })
-    .evaluate((el) => getComputedStyle(el).borderTopWidth);
-  // The frame matches the nav keys' width; the hard offset shadow is kept by
-  // day and dropped by night.
+  // Frames are thinner by day (1px) than by night (2px), so measure the nav
+  // keys in each theme.
+  const navKeyWidth = () =>
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("button", { name: "Timer" })
+      .evaluate((el) => getComputedStyle(el).borderTopWidth);
+  let keyWidth = await navKeyWidth();
+  // The frame matches the nav keys' width. By day the header is raised
+  // molding with a soft shadow below it, not a hard offset; by night it
+  // casts none.
   await expect(header).toHaveCSS("border-top-width", keyWidth);
-  await expect(header).toHaveCSS("box-shadow", /3px 3px 0px/);
+  const shadow = await header.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow).not.toBe("none");
+  // No hard offset: nothing with a sideways offset and zero blur.
+  expect(shadow).not.toMatch(/\) [1-9]\d*px [1-9]\d*px 0px/);
+  expect(shadow, "a soft, blurred shadow").toMatch(/\) 0px \d+px [1-9]\d*px/);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await expect(header).toHaveCSS("box-shadow", "none");
+  keyWidth = await navKeyWidth();
+  await expect(header).toHaveCSS("border-top-width", keyWidth);
   await expect(tray).toHaveCSS("border-top-width", keyWidth);
   // Painted frames: pink (red-led) along the top edge, purple (blue-led)
   // along the bottom, for the header and the tray alike.

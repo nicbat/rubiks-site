@@ -75,6 +75,23 @@ test("static F2L previews show oracle U/F/R stickers and follow the target pair"
   }
 });
 
+test("a full preview colors every sticker from the cube, not just the pair", () => {
+  const cube = applyAlg(solvedCube(), "R U R' U' F R F'");
+  const full = f2lDiagram(cube, "Cube", { full: true });
+  const paired = f2lDiagram(cube, "Cube");
+  const fills = (html) =>
+    [...html.matchAll(/data-color="([URFDLB])"[^>]*fill="([^"]+)"/g)].map(
+      ([, color, fill]) => [color, fill],
+    );
+  // The same stickers in the same colors; only the muting differs.
+  assert.deepEqual(
+    fills(full).map(([color]) => color),
+    fills(paired).map(([color]) => color),
+  );
+  for (const [color, fill] of fills(full)) assert.equal(fill, palette[color]);
+  assert.ok(fills(paired).some(([, fill]) => fill.includes("diagram-muted")));
+});
+
 test("static preview has a fixed isometric orientation and escaped accessible label", () => {
   const html = f2lDiagram(solvedCube(), 'Pair "<one>');
   assert.match(html, /aria-label="Pair &quot;&lt;one&gt;"/);

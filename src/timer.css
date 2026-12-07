@@ -1,14 +1,9 @@
 .solve-timer {
   /* Start-light colors, shared by the lamps and the countdown that keeps
-     time with them. They sit on black in both themes. */
+     time with them. */
   --lamp-red: #ef4444;
   --lamp-yellow: #facc15;
   --lamp-green: #22c55e;
-  /* A rivet head's stops: a hot glint on a steel dome, a darker rim and a
-     black seat cut into the plate. */
-  --rivet:
-    #ffffffe6 0 1.2px, #b4b4bd 1.8px 2.8px, #74747e 3.2px 4px, #000 4.3px 5.2px,
-    transparent 5.6px;
   max-width: 850px;
   margin: 0 auto;
   text-align: center;
@@ -22,22 +17,23 @@
   gap: 12px;
   padding: 24px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: max(var(--radius-lg), var(--corner-radius));
   background: var(--surface);
 }
-/* The scramble reads out on the clock's LCD face inside the same brand
-   gradient frame. Scoped under .solve-timer to outrank the shared panel
+/* The scramble reads out on the clock's LCD face inside the same device
+   frame. Scoped under .solve-timer to outrank the shared panel
    frame, which loads later. The mono face stays for legibility. */
 .solve-timer .timer-scramble {
   --panel-face: var(--lcd-bg);
-  --edge: var(--brand-bottom);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge: var(--device-edge-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   border-color: transparent;
   background:
     var(--chamfer-lines),
     linear-gradient(var(--panel-face), var(--panel-face)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 /* A finished solve flies the checkered flag: the scramble and its preview
    hide (keeping their space), and the flag replaces the engraved corner
@@ -54,7 +50,11 @@
 .timer-solved {
   --inset: 6px;
   /* c - (2 - √2) × inset keeps the inner cut parallel to the frame's. */
-  --flag-cut: calc(var(--cut) - 0.586 * (var(--inset) + var(--frame-width)));
+  --flag-cut: calc(
+    (var(--cut) - 0.586 * (var(--inset) + var(--frame-width))) * var(--chamfer)
+  );
+  /* By day, a corner a little tighter than the bar's. */
+  border-radius: calc(var(--corner-radius) / 2);
   --diagonal: calc(var(--flag-cut) * 0.7071);
   --chamfer-line: calc(var(--diagonal) + var(--frame-width));
   position: absolute;
@@ -69,20 +69,21 @@
     linear-gradient(
         to bottom left,
         transparent var(--diagonal),
-        var(--brand-top) 0 var(--chamfer-line),
+        var(--device-edge-top) 0 var(--chamfer-line),
         transparent 0
       )
-      right top / calc(var(--flag-cut) + 8px) calc(var(--flag-cut) + 8px)
-      no-repeat border-box,
+      right top / calc((var(--flag-cut) + 8px) * var(--chamfer))
+      calc((var(--flag-cut) + 8px) * var(--chamfer)) no-repeat border-box,
     linear-gradient(
         to top right,
         transparent var(--diagonal),
-        var(--brand-bottom) 0 var(--chamfer-line),
+        var(--device-edge-bottom) 0 var(--chamfer-line),
         transparent 0
       )
-      left bottom / calc(var(--flag-cut) + 8px) calc(var(--flag-cut) + 8px)
-      no-repeat border-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+      left bottom / calc((var(--flag-cut) + 8px) * var(--chamfer))
+      calc((var(--flag-cut) + 8px) * var(--chamfer)) no-repeat border-box,
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
   clip-path: polygon(
     0 0,
     calc(100% - var(--flag-cut)) 0,
@@ -93,42 +94,46 @@
   );
   pointer-events: none;
 }
-/* Three rows of square checks: black squares over a brand gradient that
-   repeats per square, so the light checks each run pink to purple. Each
-   black tile holds a 2×2 check. */
+/* Three rows of square checks: dark squares over a gradient that repeats
+   per square, so by night the light checks each run pink to purple; by day
+   they are plain cream. Each dark tile holds a 2×2 check. */
 .timer-checks {
   --check: calc(100cqh / 3);
   position: absolute;
   inset: 0;
   background:
-    repeating-conic-gradient(#0a0a0a 0 25%, transparent 0 50%) 0 0 /
+    repeating-conic-gradient(var(--flag-dark) 0 25%, transparent 0 50%) 0 0 /
       calc(var(--check) * 2) calc(var(--check) * 2),
-    linear-gradient(var(--brand-top), var(--brand-bottom)) 0 0 / var(--check)
-      var(--check);
+    linear-gradient(var(--flag-light-top), var(--flag-light-bottom)) 0 0 /
+      var(--check) var(--check);
 }
-/* SOLVED! sits on its own black plate over the flag, framed and cut like
-   the windows, in the wordmark's gradient with its blue offset. The flag's
+/* SOLVED! sits on its own plate over the flag, framed and cut like the
+   windows: LCD ink on the LCD by day, the wordmark's gradient and blue
+   offset on black by night. The flag's
    container units size it to fit whatever the bar's shape. */
 .timer-solved-word {
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --cut: 10px;
   position: relative;
   padding: 0.22em 0.55em;
-  font: 400 clamp(16px, min(42cqh, 10cqw), 56px) / 1 var(--font-display);
+  font: var(--display-weight) clamp(16px, min(42cqh, 10cqw), 56px) / 1
+    var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: var(--frame-width) solid transparent;
   background:
     var(--chamfer-lines),
-    linear-gradient(#000, #000) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--solved-face), var(--solved-face)) padding-box,
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 .timer-solved-word span {
   color: transparent;
-  background: linear-gradient(var(--brand-top), var(--brand-bottom));
+  background: var(--solved-fill);
   background-clip: text;
-  filter: drop-shadow(0.06em 0.06em 0 var(--brand-shadow));
+  filter: drop-shadow(0.06em 0.06em 0 var(--solved-shadow));
 }
 @media (prefers-reduced-motion: no-preference) {
   .timer-solved-word {
@@ -148,11 +153,11 @@
 .timer-scramble .icon-button {
   color: var(--lcd-ink);
 }
-/* During a start the scramble bar becomes a black signboard: the scramble
-   keeps its space but hides, and Ready / Set / SOLVE! lights up in the
-   lamp's color. */
+/* During a start the scramble bar becomes a signboard (the LCD by day,
+   black by night): the scramble keeps its space but hides, and Ready / Set /
+   SOLVE! lights up in the lamp's color. */
 .solve-timer .timer-scramble[data-countdown] {
-  --panel-face: var(--plate);
+  --panel-face: var(--signboard);
 }
 /* While running, a pixel flame in the logo fireball's colors burns along
    the bar's whole width under SOLVE!. Its frames are stacked and shown one
@@ -270,13 +275,14 @@
   align-items: center;
   justify-content: center;
   padding: 8px;
-  font: 400 clamp(30px, 7vw, 60px)/1 var(--font-display);
+  font: var(--display-weight) clamp(30px, 7vw, 60px)/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--c);
   text-shadow:
-    0 0 14px color-mix(in srgb, var(--c) 60%, transparent),
-    3px 3px 0 #000;
+    0 0 14px color-mix(in srgb, var(--c) var(--countdown-glow), transparent),
+    var(--countdown-outline);
 }
 [data-countdown="red"] .timer-countdown {
   --c: var(--lamp-red);
@@ -303,17 +309,17 @@
   color: var(--muted);
   font-size: 13px;
 }
-/* The clock is a device on the cube's black faceplate, framed in the brand
-   gradient like the header, in both themes. */
+/* The clock is a device on a faceplate framed like the header: case beige
+   by day, black in the brand gradient by night. */
 .timer-clock-panel {
   --ink: var(--plate-ink);
   --muted: var(--plate-muted);
   --line: var(--plate-line);
-  --focus: var(--cube-yellow);
-  --good: var(--cube-green);
-  --warn: var(--cube-yellow);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --focus: var(--plate-focus);
+  --good: var(--plate-good);
+  --warn: var(--plate-warn);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --edge-width: var(--frame-width);
   --cut: 18px;
   display: flex;
@@ -331,12 +337,15 @@
       padding-box,
     var(--cube-stripe) bottom / 100% 4px no-repeat,
     linear-gradient(var(--plate), var(--plate)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
-  box-shadow: 3px 3px 0 var(--key-frame);
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
+  box-shadow: var(--panel-depth);
 }
 /* A slatted vent under the window, riveted at both ends: lit ridges over
-   black slots, set in a dark recess. Its top margin matches the status
-   slot below it, so it sits midway between the window and the start key. */
+   dark slots, set in a dark recess. Its top margin matches the status
+   slot below it, so it sits midway between the window and the start key.
+   Night only: the day's molded case has no vents, and the status slot
+   takes the space instead. */
 .timer-vent {
   width: min(260px, 75%);
   height: 20px;
@@ -346,15 +355,43 @@
     radial-gradient(circle at calc(100% - 7px) 50%, var(--rivet)),
     repeating-linear-gradient(
         90deg,
-        #000 0 3px,
-        #5c5c66 3px 4px,
-        #34343b 4px 6px
+        var(--vent-slot) 0 3px,
+        var(--vent-ridge) 3px 4px,
+        var(--vent-ridge-shade) 4px 6px
       )
       center / calc(100% - 36px) calc(100% - 4px) no-repeat,
-    linear-gradient(#000, #000) center / calc(100% - 32px) 100% no-repeat;
+    linear-gradient(var(--vent-slot), var(--vent-slot)) center /
+      calc(100% - 32px) 100% no-repeat;
 }
 [data-theme="dark"] .timer-clock-panel {
   box-shadow: none;
+}
+[data-theme="light"] .timer-vent {
+  display: none;
+}
+[data-theme="light"] .timer-status-slot {
+  margin-top: 18px;
+}
+/* By day every display window (the clock, scramble, readouts, graph and
+   start-light pods) sits in a charcoal bezel, recessed into the molding:
+   lit along its lower lip and shaded along its upper one. */
+[data-theme="light"]
+  :is(
+    .timer-clock,
+    .solve-timer .timer-scramble,
+    .timer-readouts strong,
+    .timer-previous strong,
+    .solve-timer .timer-trend .solve-chart,
+    .timer-light
+  ) {
+  --device-edge-top: var(--bezel);
+  --device-edge-bottom: var(--bezel);
+  box-shadow:
+    0 1px 0 var(--bevel-light),
+    0 -1px 0 var(--bevel-shade);
+}
+[data-theme="light"] .solve-timer .timer-scramble {
+  border-width: 3px;
 }
 /* Silkscreened legend across the top of the faceplate, with a mode readout
    whose LED takes the start light's color. */
@@ -364,7 +401,8 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 22px;
-  font: 400 9px/1 var(--font-display);
+  font: var(--display-weight) 9px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--plate-muted);
@@ -399,13 +437,13 @@
   }
 }
 /* A digital-watch LCD with the unlit segments faintly visible behind, in a
-   brand-gradient window cut like every other frame. */
+   device-framed window cut like every other frame. */
 .timer-clock {
   /* Keep this monospace with tabular digits: proportional numerals make the
      live hundredths shift horizontally. Preserve equal digit widths when
      changing typography; the timer E2E test checks the rendered widths. */
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --edge-width: 3px;
   --cut: var(--timer-cut);
   font-family: var(--font-lcd);
@@ -424,7 +462,8 @@
     var(--chamfer-lines),
     linear-gradient(#00000040, transparent 10px) padding-box,
     linear-gradient(var(--lcd-bg), var(--lcd-bg)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
   text-shadow: var(--lcd-glow);
 }
 .timer-clock[data-ghost]::before {
@@ -451,18 +490,20 @@
   min-width: 0;
 }
 /* Start lights: red at rest, yellow when armed, green while running. Each
-   pod wears the window's gradient frame and cuts, and holds three LED lenses
+   pod wears the window's frame and cuts, and holds three LED lenses
    (with a dot-matrix face and a top sheen): the red lens follows the pod's
    top-right cut and the green one its bottom-left cut, a pad's width inside.
    The lenses are clipped to shape, so the pod casts the lit lamp's halo. */
 .timer-light {
   --pad: calc(var(--lamp) * 0.35);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --cut: var(--timer-cut);
   /* A cut parallel to the pod's, the same distance in as the straight
      edges: c - (2 - √2) × inset. */
-  --lens-cut: calc(var(--cut) - 0.586 * (var(--pad) + var(--frame-width)));
+  --lens-cut: calc(
+    (var(--cut) - 0.586 * (var(--pad) + var(--frame-width))) * var(--chamfer)
+  );
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
@@ -473,12 +514,17 @@
     var(--chamfer-lines),
     radial-gradient(
         circle at 50% var(--halo-y, 50%),
-        var(--halo, transparent),
+        color-mix(
+          in srgb,
+          var(--halo, transparent) var(--lamp-halo),
+          transparent
+        ),
         transparent calc(var(--lamp) * 1.1)
       )
       padding-box,
-    linear-gradient(var(--housing), var(--housing)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--lamp-housing), var(--lamp-housing)) padding-box,
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 .timer-light:has([data-lamp="red"][data-lit]) {
   --halo: color-mix(in srgb, var(--lamp-red) 45%, transparent);
@@ -494,6 +540,7 @@
 .timer-lamp {
   width: var(--lamp);
   height: calc(var(--lamp) * 0.72);
+  border-radius: calc(var(--corner-radius) / 2);
   clip-path: polygon(
     0 0,
     calc(100% - var(--cut-tr, 0px)) 0,
@@ -512,16 +559,16 @@
 }
 .timer-lamp[data-lamp="red"] {
   --cut-tr: var(--lens-cut);
-  --lamp-off: #3a1c1f;
+  --lamp-off: var(--lamp-red-off);
   --lamp-on: var(--lamp-red);
 }
 .timer-lamp[data-lamp="yellow"] {
-  --lamp-off: #3a3012;
+  --lamp-off: var(--lamp-yellow-off);
   --lamp-on: var(--lamp-yellow);
 }
 .timer-lamp[data-lamp="green"] {
   --cut-bl: var(--lens-cut);
-  --lamp-off: #132e22;
+  --lamp-off: var(--lamp-green-off);
   --lamp-on: var(--lamp-green);
 }
 .timer-lamp[data-lit] {
@@ -556,16 +603,16 @@
   min-width: calc(6ch + 24px);
   font-size: 18px;
 }
-/* The penalty keys and Review stay on the faceplate as dark plate keys,
-   disabled until a solve finishes. Each penalty key carries an LED, lit and
+/* The penalty keys and Review stay on the faceplate as plate keys (cream
+   keycaps by day, dark by night), disabled until a solve finishes. Each penalty key carries an LED, lit and
    framed green on the chosen one, and hovering glows green. */
 .timer-solve-keys {
-  --key: #1c1c21;
-  --key-face: #1c1c21;
+  --key: var(--plate-key);
+  --key-face: var(--plate-key);
   --key-ink: var(--plate-ink);
-  --key-frame: #3a3a41;
-  --key-shadow: 0 0 transparent;
-  --led-off: #2c2c31;
+  --key-frame: var(--plate-key-frame);
+  --key-shadow: var(--plate-key-shadow);
+  --led-off: var(--plate-led-off);
   --glow-color: var(--cube-green);
   display: flex;
   flex-wrap: wrap;
@@ -607,23 +654,25 @@
   margin: 0;
   color: var(--muted);
 }
-/* The start key is a dark plate key like the others on the faceplate, set
-   apart by the clock window's pink-to-purple frame (kept on hover, like the
-   footer keys, with a green inner glow). Scoped to the panel to outrank the
+/* The start key is the faceplate's modifier key, like Enter on a two-tone
+   keyboard: warm gray by day, dark in the clock window's pink-to-purple
+   frame by night (kept on hover, like the footer keys, with a green inner
+   glow). Scoped to the panel to outrank the
    shared .secondary key, which loads later. */
 .solve-timer .timer-clock-panel .timer-toggle {
-  --key-face: #1c1c21;
-  --key-ink: var(--plate-ink);
-  --key-shadow: 0 0 transparent;
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --key-face: var(--mod-key);
+  --key-ink: var(--mod-ink);
+  --key-shadow: var(--mod-start-shadow);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --hover-border: transparent;
   --glow-color: var(--cube-green);
   border-color: transparent;
   background:
     var(--chamfer-lines),
     linear-gradient(var(--key-face), var(--key-face)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
   white-space: normal;
   text-wrap: balance;
   min-width: 180px;
@@ -644,27 +693,25 @@
     gap: 8px;
   }
 }
-/* The solve readouts are a black plate like
-   the clock's, in both themes: brand-gradient frame and cuts, rivets in the
-   square corners, and dark keys. Scoped under .solve-timer to outrank the
+/* The solve readouts are a faceplate like the clock's: device frame and
+   cuts, rivets in the square corners, and plate keys. Scoped under .solve-timer to outrank the
    shared panel frame, which loads later. */
 .solve-timer .timer-readouts {
-  /* The plate is black in both themes, so titles take the light blue. */
-  --title: #5cbcff;
+  --title: var(--plate-title);
   --ink: var(--plate-ink);
   --muted: var(--plate-muted);
   --line: var(--plate-line);
-  --blue: #6aa6ff;
-  --focus: var(--cube-yellow);
-  --edge: var(--brand-bottom);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
-  --key: #1c1c21;
-  --key-face: #1c1c21;
+  --blue: var(--plate-blue);
+  --focus: var(--plate-focus);
+  --edge: var(--device-edge-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
+  --key: var(--plate-key);
+  --key-face: var(--plate-key);
   --key-ink: var(--plate-ink);
-  --key-frame: #3a3a41;
-  --key-shadow: inset 0 1px 0 #ffffff1f, 0 2px 0 #000;
-  --led-off: #2c2c31;
+  --key-frame: var(--plate-key-frame);
+  --key-shadow: var(--plate-key-raised);
+  --led-off: var(--plate-led-off);
   position: relative;
   color: var(--ink);
   border: var(--frame-width) solid transparent;
@@ -674,8 +721,9 @@
     radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), var(--rivet))
       padding-box,
     linear-gradient(var(--plate), var(--plate)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
-  box-shadow: 3px 3px 0 var(--frame);
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
+  box-shadow: var(--panel-depth);
 }
 [data-theme="dark"] .solve-timer .timer-readouts {
   box-shadow: none;
@@ -760,7 +808,8 @@
 }
 /* Panel titles share one large blue display face. */
 :is(.timer-trend h2, .timer-readouts h2, .timer-history summary) {
-  font: 400 clamp(20px, 6vw, 28px) / 1.1 var(--font-display);
+  font: var(--display-weight) clamp(20px, 6vw, 28px) / 1.1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--title);
@@ -858,8 +907,8 @@
    readout in the LCD ink, which glows in the dark theme. */
 .solve-timer .timer-trend .solve-chart {
   --cut: 12px;
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --edge-width: 3px;
   --trace-dim: color-mix(in srgb, var(--lcd-ink) 22%, transparent);
   margin: 14px 0 0;
@@ -872,11 +921,13 @@
     radial-gradient(circle, var(--lcd-ghost) 1px, transparent 1.5px) 0 0 / 4px
       4px padding-box,
     linear-gradient(var(--lcd-bg), var(--lcd-bg)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 .solve-timer .timer-trend .solve-chart > h3 {
   margin: 0 0 10px;
-  font: 400 16px/1 var(--font-display);
+  font: var(--display-weight) 16px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--lcd-ink);
@@ -954,8 +1005,8 @@
 .solve-timer .timer-trend .chart-tooltip {
   color: var(--lcd-ink);
   text-shadow: var(--lcd-glow);
-  border: var(--frame-width) solid var(--brand-bottom);
-  border-radius: 0;
+  border: var(--frame-width) solid var(--device-edge-bottom);
+  border-radius: calc(8px * var(--rounding));
   background: var(--lcd-bg);
   box-shadow:
     inset 0 2px 6px #00000040,
@@ -965,23 +1016,23 @@
   font-size: 13px;
 }
 .solve-timer .timer-trend .chart-tooltip strong {
-  font: 400 16px/1.3 var(--font-display);
+  font: var(--display-weight) 16px/1.3 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .solve-timer .timer-trend .chart-tooltip-description {
   color: color-mix(in srgb, var(--lcd-ink) 70%, transparent);
 }
-/* Range keys are black plate keys in both themes with an LED like the
-   penalty keys; the chosen range is pressed in, framed and lit green, and
+/* Range keys are plate keys with an LED like the penalty keys; the chosen range is pressed in, framed and lit green, and
    hovering glows green too. No drop shadow: the cuts clip it off the angled
    edges, so it would only thicken the straight ones. */
 .solve-timer .timer-trend .dashboard-range-presets .secondary {
-  --key: var(--plate);
+  --key: var(--range-key);
   --key-ink: var(--plate-ink);
-  --key-shadow: 0 0 transparent;
+  --key-shadow: var(--plate-key-shadow);
   --glow-color: var(--cube-green);
-  --edge: #3a3a41;
+  --edge: var(--plate-key-frame);
 }
 .solve-timer
   .timer-trend
@@ -995,7 +1046,7 @@
   flex: none;
   width: 7px;
   height: 7px;
-  background: #2c2c31;
+  background: var(--plate-led-off);
 }
 .solve-timer
   .timer-trend
@@ -1004,7 +1055,7 @@
   --edge: var(--cube-green);
   background:
     var(--chamfer-lines),
-    linear-gradient(#000000b3, transparent 6px) padding-box,
+    linear-gradient(var(--press-shade), transparent 6px) padding-box,
     var(--key);
   box-shadow: none;
 }
@@ -1024,8 +1075,8 @@
 .timer-readouts strong,
 .timer-previous strong {
   display: block;
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --cut: 8px;
   position: relative;
   isolation: isolate;
@@ -1041,7 +1092,8 @@
     var(--chamfer-lines),
     linear-gradient(#00000040, transparent 6px) padding-box,
     linear-gradient(var(--lcd-bg), var(--lcd-bg)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 :is(.timer-readouts, .timer-previous) strong[data-ghost]::before {
   content: attr(data-ghost);
@@ -1055,9 +1107,9 @@
 /* History and the trend graph keep their theme's face for their controls,
    framed and riveted like the plates, with a silkscreened title. */
 .solve-timer :is(.timer-history, .timer-trend) {
-  --edge: var(--brand-bottom);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge: var(--device-edge-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   padding: 16px 26px;
   border-color: transparent;
   background:
@@ -1066,7 +1118,8 @@
     radial-gradient(circle at calc(100% - 11px) calc(100% - 11px), var(--rivet))
       padding-box,
     linear-gradient(var(--panel-face), var(--panel-face)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 .timer-history {
   text-align: left;

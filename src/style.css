@@ -79,7 +79,9 @@ button:hover:not(:disabled) {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* Every framed rectangle is dog-eared at the top right and bottom left.
+/* Every framed rectangle is dog-eared at the top right and bottom left by
+   night; by day the cuts are sanded down into small, even rounded corners
+   (--chamfer and --rounding in tokens.css pick which, scaled by --cut).
    Each one sets --edge to its frame color (and --cut, --edge-width when they
    differ from the panel defaults) and puts var(--chamfer-lines) in front of
    its own background. A gradient frame sets --edge-top and --edge-bottom to
@@ -132,12 +134,19 @@ button:hover:not(:disabled) {
      outside the box and layout checks see no overflow. Distances run from
      each corner: the line starts on the cut and is a full frame wide, and its
      glow fades inward like the inset glow along the straight edges. */
-  --diagonal: calc(var(--cut) * 0.7071);
+  --cut-size: calc(var(--cut) * var(--chamfer));
+  --corner-radius: calc(var(--cut) * var(--rounding));
+  --diagonal: calc(var(--cut-size) * 0.7071);
   --chamfer-line: calc(var(--diagonal) + var(--edge-width, var(--frame-width)));
   --chamfer-glow:
     var(--edge-glow) 0, var(--edge-glow-soft) calc(var(--chamfer-line) + 7px),
     transparent calc(var(--chamfer-line) + 14px);
-  --chamfer-size: calc(var(--cut) + 24px) calc(var(--cut) + 24px);
+  /* Without cuts the corner layers shrink to nothing. */
+  --chamfer-size: calc((var(--cut-size) + 24px) * var(--chamfer))
+    calc((var(--cut-size) + 24px) * var(--chamfer));
+  /* Without cuts the clip's wedges move clear of the corners. */
+  --clip-out: calc((1 - var(--chamfer)) * 100px);
+  border-radius: var(--corner-radius);
   --chamfer-lines:
     linear-gradient(
         to bottom left,
@@ -164,16 +173,22 @@ button:hover:not(:disabled) {
     calc(100% + 100vmax) calc(100% + 100vmax),
     -100vmax calc(100% + 100vmax),
     -100vmax -100vmax,
-    calc(100% - var(--cut) - 40px) -40px,
-    calc(100% + 40px) calc(var(--cut) + 40px),
-    calc(100% + 40px) -40px,
-    calc(100% - var(--cut) - 40px) -40px,
+    calc(100% - var(--cut-size) - 40px + var(--clip-out))
+      calc(-40px - var(--clip-out)),
+    calc(100% + 40px + var(--clip-out))
+      calc(var(--cut-size) + 40px - var(--clip-out)),
+    calc(100% + 40px + var(--clip-out)) calc(-40px - var(--clip-out)),
+    calc(100% - var(--cut-size) - 40px + var(--clip-out))
+      calc(-40px - var(--clip-out)),
     -100vmax -100vmax,
-    -40px calc(100% - var(--cut) - 40px),
-    calc(var(--cut) + var(--clip-below, 40px))
-      calc(100% + var(--clip-below, 40px)),
-    -40px calc(100% + var(--clip-below, 40px)),
-    -40px calc(100% - var(--cut) - 40px),
+    calc(-40px - var(--clip-out))
+      calc(100% - var(--cut-size) - 40px + var(--clip-out)),
+    calc(var(--cut-size) + var(--clip-below, 40px) - var(--clip-out))
+      calc(100% + var(--clip-below, 40px) + var(--clip-out)),
+    calc(-40px - var(--clip-out))
+      calc(100% + var(--clip-below, 40px) + var(--clip-out)),
+    calc(-40px - var(--clip-out))
+      calc(100% - var(--cut-size) - 40px + var(--clip-out)),
     -100vmax -100vmax
   );
 }
@@ -203,7 +218,7 @@ button:hover:not(:disabled) {
   position: relative;
   background: var(--chamfer-lines), var(--panel-face);
   border: var(--frame-width) solid var(--edge);
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   box-shadow: var(--panel-depth);
 }
 .shell {
@@ -212,16 +227,15 @@ button:hover:not(:disabled) {
   margin: auto;
 }
 .header {
-  /* The header is the cube's black faceplate in both themes. */
+  /* The header is a faceplate: case beige by day, black by night. */
   --ink: var(--plate-ink);
   --muted: var(--plate-muted);
   --line: var(--plate-line);
-  --surface-soft: #ffffff0f;
-  --focus: var(--cube-yellow);
-  /* A nav-key-width frame in the brand gradient, with the keys' hard offset
-     shadow by day. */
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --surface-soft: var(--plate-soft);
+  --focus: var(--plate-focus);
+  /* A nav-key-width device frame, raised molding by day. */
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --edge-width: var(--frame-width);
   --cut: 18px;
   min-height: 104px;
@@ -233,7 +247,8 @@ button:hover:not(:disabled) {
   padding: 18px 28px 22px;
   color: var(--ink);
   border: var(--edge-width) solid transparent;
-  box-shadow: 3px 3px 0 var(--key-frame);
+  /* The header stands proud like the Dashboard console (none by night). */
+  box-shadow: var(--console-depth);
 }
 [data-theme="dark"] .header {
   box-shadow: none;
@@ -244,13 +259,14 @@ button:hover:not(:disabled) {
   align-items: center;
   text-decoration: none;
   color: var(--ink);
-  font: 400 24px/1 var(--font-display);
+  font: var(--display-weight) 24px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   min-width: 0;
 }
-/* Custom 80s wordmark in the header's brand colors, which don't change with
-   the theme because the header is black in both. */
+/* Custom 80s wordmark in the brand colors: office blue on the beige plate
+   by day, pink to purple on the black plate by night. */
 /* The wordmark is an 18-cell-tall pixel grid in a 54-unit viewBox; this
    height makes each cell exactly 2 screen pixels. */
 .wordmark {
@@ -259,7 +275,7 @@ button:hover:not(:disabled) {
   width: auto;
   flex: none;
 }
-/* The original 2×2 mark, engulfed by a pixel fireball in the brand gradient.
+/* The original 2×2 mark, engulfed by a pixel fireball in the flame colors.
    The flame is 22×24 pixels drawn at 3px each; it overhangs the logo's box
    by 6px on each side and 12px above, into the header's padding. */
 .brand-logo {
@@ -355,8 +371,9 @@ button:hover:not(:disabled) {
 }
 .nav-wrap nav {
   display: flex;
-  /* Wrapped rows leave room for the current key's underline. */
-  gap: 14px 10px;
+  /* Wrapped rows leave room for the current key's underline by night, and
+     for a pressed switch's travel by day. */
+  gap: var(--nav-row-gap) 10px;
 }
 .nav-wrap nav button {
   /* Each destination owns a sticker color; the current one is filled. */
@@ -377,10 +394,11 @@ button:hover:not(:disabled) {
   background: var(--chamfer-lines), var(--key);
   color: var(--key-ink);
   border: var(--frame-width) solid var(--edge);
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   box-shadow: var(--key-shadow);
   /* Labels share the headings' pixel face, one weight only. */
-  font: 400 15px var(--font-display);
+  font: var(--display-weight) 15px var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
@@ -449,7 +467,7 @@ button:hover:not(:disabled) {
   );
   content: "";
   position: absolute;
-  left: calc(var(--cut) - var(--frame-width));
+  left: max(var(--corner-radius), calc(var(--cut-size) - var(--frame-width)));
   right: 0;
   bottom: 0;
   /* With the spread, the line is 3px thick. */
@@ -497,7 +515,8 @@ main {
   margin: 0 0 12px;
 }
 .page-heading h1 {
-  font: 400 clamp(26px, 3.4vw, 42px) var(--font-display);
+  font: var(--display-weight) clamp(26px, 3.4vw, 42px) var(--font-display);
+  font-stretch: var(--display-stretch);
   /* Whole-pixel line box keeps everything below on whole-pixel offsets. */
   line-height: round(1.15em, 1px);
   letter-spacing: 0.02em;
@@ -516,6 +535,8 @@ main {
 h2,
 h3 {
   font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.01em;
 }
 h2 {
@@ -596,7 +617,7 @@ p {
   gap: 10px;
   min-height: 44px;
   padding: 11px 19px;
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   font: 600 13px/20px var(--font-mono);
   font-stretch: var(--mono-stretch);
   letter-spacing: 0.04em;
@@ -769,21 +790,23 @@ footer {
   font-size: 11px;
   color: var(--muted);
 }
-/* Footer keys wear the brand: a pink-to-purple frame, as on the header, and
-   the display face. Hover lights them from inside in the frame's pink. */
+/* Footer keys wear the header's device frame and the display face. Hover
+   lights them from inside in the brand's top color. */
 footer .footer-key {
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   --hover-border: transparent;
   border-color: transparent;
   background:
     var(--chamfer-lines),
     linear-gradient(var(--key-face), var(--key-face)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
-  font: 400 14px/20px var(--font-display);
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
+  font: var(--display-weight) 14px/20px var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.04em;
 }
-[data-theme] footer .footer-key:hover:not(:disabled) {
+[data-theme="dark"] footer .footer-key:hover:not(:disabled) {
   --glow-color: var(--brand-top);
 }
 footer .utility-nav .footer-key[aria-current="page"] {
@@ -1165,7 +1188,8 @@ footer .footer-backup {
   border: 0;
 }
 .progress-stats strong {
-  font: 400 34px var(--font-display);
+  font: var(--display-weight) 34px var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: -1px;
 }
 .progress-stats small {
@@ -1246,7 +1270,8 @@ footer .footer-backup {
   margin-bottom: 15px;
 }
 .trainer h1 {
-  font: 400 34px/round(1.15em, 1px) var(--font-display);
+  font: var(--display-weight) 34px/round(1.15em, 1px) var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: -1px;
   margin: 0 0 16px;
 }
@@ -1355,7 +1380,7 @@ footer .footer-backup {
 dialog {
   --edge: var(--frame);
   border: var(--frame-width) solid var(--edge);
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   background:
     var(--chamfer-lines),
     var(--cube-stripe) top / 100% 5px no-repeat,
@@ -1396,7 +1421,8 @@ dialog::backdrop {
   height: 150px;
 }
 .detail-intro h1 {
-  font: 400 32px/round(1.15em, 1px) var(--font-display);
+  font: var(--display-weight) 32px/round(1.15em, 1px) var(--font-display);
+  font-stretch: var(--display-stretch);
   margin: 0 0 10px;
   letter-spacing: -1px;
 }
@@ -1463,7 +1489,8 @@ dialog::backdrop {
   margin-top: 22px;
 }
 #backup-dialog h1 {
-  font: 400 28px/round(1.15em, 1px) var(--font-display);
+  font: var(--display-weight) 28px/round(1.15em, 1px) var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: -1px;
 }
 #backup-dialog > p,
@@ -2250,7 +2277,7 @@ dialog::backdrop {
   .nav-wrap nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 8px;
+    gap: var(--nav-row-gap) 8px;
   }
   .nav-wrap nav button:last-child:nth-child(odd) {
     grid-column: 1 / -1;
@@ -2726,9 +2753,9 @@ dialog::backdrop {
   inset: 0;
   background:
     linear-gradient(to bottom left, var(--engrave-line)) right top /
-      calc(var(--cut) + 24px) calc(var(--cut) + 24px) no-repeat,
+      var(--chamfer-size) no-repeat,
     linear-gradient(to top right, var(--engrave-line)) left bottom /
-      calc(var(--cut) + 24px) calc(var(--cut) + 24px) no-repeat;
+      var(--chamfer-size) no-repeat;
   pointer-events: none;
 }
 [data-theme="dark"]
@@ -2784,6 +2811,171 @@ dialog::backdrop {
   transform: translateY(2px);
   box-shadow: var(--key-shadow-pressed);
 }
+/* By day the nav keys are switches on the chassis: cream keycaps like
+   every other key, each with an indicator LED lens set into its face where
+   the night key wears its sticker. The current page's switch is pressed in
+   and its LED lit in that destination's night color; the rest stand raised
+   with smoked lenses. By night they keep their sticker frames, filled
+   current key and underline. */
+[data-theme="light"] .nav-wrap nav button {
+  --edge: var(--key-frame);
+  --glow-color: var(--hover-edge);
+  --led: var(--led-blue);
+  --bulb: var(--bulb-off);
+  color: var(--key-ink);
+}
+[data-theme="light"] .nav-wrap nav button[data-view="courses"] {
+  --led: var(--led-green);
+}
+[data-theme="light"] .nav-wrap nav button[data-view="progress"] {
+  --led: var(--led-orange);
+}
+[data-theme="light"] .nav-wrap nav button[data-view="timer"] {
+  --led: var(--led-red);
+}
+[data-theme="light"] .nav-wrap nav button[data-view="about"] {
+  --led: var(--led-white);
+}
+[data-theme="light"] .nav-wrap nav button[data-view="settings"] {
+  --led: var(--led-yellow);
+}
+[data-theme="light"] .nav-wrap nav button::before {
+  height: 6px;
+  border-radius: 1.5px;
+  background: linear-gradient(#ffffff4d, transparent 60%), var(--bulb);
+  box-shadow:
+    0 0 0 1.5px var(--bezel),
+    inset 0 -1px 1px #2a272240;
+}
+[data-theme="light"] .nav-wrap nav button[aria-current] {
+  --bulb: var(--led);
+  background: var(--chamfer-lines), var(--switch-sunk-face);
+  color: var(--key-ink);
+  box-shadow: var(--switch-sunk-shadow);
+  transform: translateY(var(--switch-travel));
+}
+[data-theme="light"] .nav-wrap nav button[aria-current]::before {
+  background:
+    radial-gradient(circle at 50% 40%, #ffffffb3, transparent 70%), var(--bulb);
+  box-shadow:
+    0 0 0 1.5px var(--bezel),
+    0 0 6px 2px color-mix(in srgb, var(--led) 75%, transparent),
+    0 0 14px 4px color-mix(in srgb, var(--led) 30%, transparent);
+}
+/* The lit bulb replaces the underline, except in forced colors, which drop
+   the bulb's paint. */
+[data-theme="light"] .nav-wrap nav button[aria-current]::after {
+  content: none;
+}
+@media (forced-colors: active) {
+  [data-theme="light"] .nav-wrap nav button[aria-current]::after {
+    content: "";
+    box-shadow: var(--spread) calc(8px + var(--spread)) 0 var(--spread)
+      CanvasText;
+  }
+}
+/* By day panels are raised molding: lit along the top and left, shaded
+   along the bottom and right, with no outline. They are not controls, so
+   they stay still under the pointer; the :root raises these above the
+   shared hover glow. */
+:root[data-theme="light"]
+  :is(
+    .about-panel,
+    .settings-card,
+    .empty-learning,
+    .study-card,
+    .library-case,
+    .no-results,
+    .scramble,
+    .answer-layout,
+    .practice-panel,
+    .bulk-toolbar,
+    .library-console,
+    .dashboard-panel,
+    .cube-player,
+    .course-continue,
+    .course-card,
+    .timer-readouts,
+    .timer-history,
+    .timer-trend
+  ) {
+  border-color: var(--bevel-light) var(--bevel-shade) var(--bevel-shade)
+    var(--bevel-light);
+  box-shadow: var(--panel-depth);
+}
+/* By day the brand is the machine's display: the pixel wordmark and its
+   fireball are drawn in LCD ink on the green window, set in the charcoal
+   bezel like the timer's. The flame is 2px a cell, the wordmark's pitch,
+   and fills its box (there is no header padding to overhang into). */
+[data-theme="light"] .brand {
+  --brand-top: var(--lcd-ink);
+  --brand-bottom: var(--lcd-ink);
+  --brand-shadow: var(--lcd-ghost);
+  --flame-top: var(--lcd-ink);
+  --flame-bottom: var(--lcd-ink);
+  --flame-light: var(--lcd-bg);
+  gap: 10px;
+  padding: 7px 12px;
+  border: 3px solid var(--bezel);
+  border-radius: calc(10px * var(--rounding));
+  background: linear-gradient(#00000040, transparent 10px), var(--lcd-bg);
+  box-shadow:
+    0 1px 0 var(--bevel-light),
+    0 -1px 0 var(--bevel-shade);
+}
+[data-theme="light"] .brand-logo {
+  width: 44px;
+  height: 48px;
+}
+[data-theme="light"] .brand-flame {
+  left: 0;
+  width: 44px;
+  height: 48px;
+}
+/* The mark is a clear square of four ink cells, on the flame's core. */
+[data-theme="light"] .brand-logo .brand-mark {
+  bottom: 8px;
+  grid-template-columns: repeat(2, 5px);
+  gap: 2px;
+  padding: 2px;
+  background: var(--lcd-bg);
+  border: 0;
+  transform: none;
+}
+[data-theme="light"] .brand-logo .brand-mark i {
+  width: 5px;
+  height: 5px;
+  border-radius: 0;
+  background: var(--lcd-ink);
+}
+/* The wordmark gives way before the window does on a narrow header. */
+[data-theme="light"] .wordmark {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 700px) {
+  [data-theme="light"] .brand {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 400px) {
+  [data-theme="light"] .brand {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  [data-theme="light"] .wordmark {
+    height: 27px;
+  }
+}
+/* Primary actions are the dark half of the two-tone keyboard by day (the
+   signal tokens give their face and label): sculpted like the modifier
+   keys and lit from within, faintly, under the pointer. */
+[data-theme="light"] .primary {
+  --edge: var(--mod-key-edge);
+  --lit: color-mix(in srgb, var(--mod-key), #fff 35%);
+  box-shadow: var(--mod-key-shadow), var(--signal-key-glow, 0 0 0 transparent);
+}
 .select-control [data-slot="select-trigger"] {
   background: var(--key-face);
   box-shadow: var(--raise);
@@ -2825,10 +3017,13 @@ dialog::backdrop {
   width: 6px;
   height: 6px;
   background: var(--light);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--light) 55%, transparent);
+  box-shadow:
+    var(--signal-ring),
+    0 0 6px color-mix(in srgb, var(--light) 55%, transparent);
 }
 .signal-label {
-  font: 400 9px/1 var(--font-display);
+  font: var(--display-weight) 9px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--plate-muted);
@@ -2841,13 +3036,14 @@ dialog::backdrop {
 }
 .header {
   position: relative;
-  /* The plate fills the padding box and the brand gradient shows through
+  /* The plate fills the padding box and the device frame shows through
      the transparent border. */
   background:
     var(--chamfer-lines),
     var(--cube-stripe) bottom / 100% 4px no-repeat,
-    linear-gradient(var(--plate), var(--plate)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    var(--header-face) padding-box,
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
 }
 @media (hover: hover) {
   :is(
@@ -2955,14 +3151,17 @@ dialog::backdrop {
 }
 .setting-toggle .checkbox-indicator::after {
   /* Pseudo-elements miss the global border-box rule; set it so the cap
-     leaves an even 1px gap in the 18px track. */
+     leaves an even 1px gap inside the track's frame, whatever its width
+     (16px in a 2px frame by night, 18px in a 1px frame by day). The 20px
+     travel is the same either way. */
+  --cap: calc(20px - 2 * var(--frame-width));
   content: "";
   position: absolute;
   top: 1px;
   left: 1px;
   box-sizing: border-box;
-  width: 16px;
-  height: 16px;
+  width: var(--cap);
+  height: var(--cap);
   border: 1px solid var(--key-frame);
   border-radius: 1px;
   background: var(--key-face);
@@ -3001,7 +3200,7 @@ dialog::backdrop {
   gap: 6px;
   padding: 6px;
   border: var(--frame-width) solid var(--edge);
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   background: var(--chamfer-lines), var(--surface-soft);
   box-shadow: var(--recess);
 }
@@ -3074,7 +3273,7 @@ select[data-slot="native-select"] {
   min-height: 44px;
   padding: 10px 40px 10px 14px;
   border: var(--frame-width) solid var(--edge);
-  border-radius: 0;
+  border-radius: var(--corner-radius);
   color: var(--ink);
   /* 16px keeps phones from zooming on focus. */
   font: 600 16px/20px var(--font-sans);
@@ -3193,15 +3392,15 @@ select[data-slot="native-select"] {
     calc(100% + 100vmax) calc(100% + 100vmax),
     -100vmax calc(100% + 100vmax),
     -100vmax -100vmax,
-    calc(100% - var(--cut)) 0,
+    calc(100% - var(--cut-size)) 0,
     100% 0,
-    100% var(--cut),
-    calc(100% - var(--cut)) 0,
+    100% var(--cut-size),
+    calc(100% - var(--cut-size)) 0,
     -100vmax -100vmax,
-    0 calc(100% - var(--cut)),
+    0 calc(100% - var(--cut-size)),
     0 100%,
-    var(--cut) 100%,
-    0 calc(100% - var(--cut)),
+    var(--cut-size) 100%,
+    0 calc(100% - var(--cut-size)),
     -100vmax -100vmax
   );
 }

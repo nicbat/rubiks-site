@@ -17,16 +17,17 @@
 .settings-page .settings-card {
   /* Opaque surfaces keep the page lattice out of reading areas in both themes. */
   --panel-face: var(--surface);
-  --edge: var(--brand-bottom);
-  --edge-top: var(--brand-top);
-  --edge-bottom: var(--brand-bottom);
+  --edge: var(--device-edge-bottom);
+  --edge-top: var(--device-edge-top);
+  --edge-bottom: var(--device-edge-bottom);
   min-width: 0;
   padding: clamp(16px, 3vw, 1.75rem);
   border: var(--frame-width) solid transparent;
   background:
     var(--chamfer-lines),
     linear-gradient(var(--panel-face), var(--panel-face)) padding-box,
-    linear-gradient(var(--brand-top), var(--brand-bottom)) border-box;
+    linear-gradient(var(--device-edge-top), var(--device-edge-bottom))
+      border-box;
   background-color: var(--surface);
 }
 .settings-page .settings-section {
@@ -50,7 +51,8 @@
 }
 .settings-page h2 {
   margin: 0 0 1rem;
-  font: 400 1.2rem/24px var(--font-display);
+  font: var(--display-weight) 1.2rem/24px var(--font-display);
+  font-stretch: var(--display-stretch);
   text-transform: none;
   letter-spacing: normal;
 }
@@ -128,7 +130,8 @@
   align-content: center;
   cursor: pointer;
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
 }
 .settings-advanced h2 {
   margin-top: 1rem;

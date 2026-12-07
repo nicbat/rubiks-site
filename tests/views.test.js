@@ -865,6 +865,21 @@ test("the consolidated landing scans attempt history once and refreshes isolated
   assert.match(isolated, /Your practice and solves will appear here/);
 });
 
+test("the nav row carries a theme switch beside the destinations, not among them", () => {
+  const html = renderApp(context());
+  const row = html.match(
+    /<div class="nav-wrap">[\s\S]*?<\/nav>[\s\S]*?<\/div>/,
+  )[0];
+  const [nav, rest] = row.split("</nav>");
+  assert.doesNotMatch(nav, /theme-switch/);
+  const toggle = rest.match(/<button\b[^>]*>/)[0];
+  assert.match(toggle, /class="[^"]*\btheme-switch\b/);
+  assert.match(toggle, /role="switch"/);
+  assert.match(toggle, /aria-label="Dark mode"/);
+  // Rendered without a browser, the theme on show is light.
+  assert.match(toggle, /aria-checked="false"/);
+});
+
 test("the landing preview stays compact for a full learning set and practice opens without study answers", () => {
   const ctx = context();
   ctx.state.learningPage = "";
@@ -874,7 +889,11 @@ test("the landing preview stays compact for a full learning set and practice ope
     /<ul class="learning-set-preview"[\s\S]*?<\/ul>/,
   )[0];
   assert.equal([...preview.matchAll(/<li>/g)].length, 4);
-  assert.match(landing, /74 more in your learning set/);
+  // The rest are counted in the rack's last bay.
+  assert.match(
+    preview,
+    /<li class="learning-set-more">\s*<strong>\+74<\/strong>\s*<small>more<\/small>/,
+  );
   ctx.state.learningPage = "practice";
   const practice = renderApp(ctx);
   assert.match(practice, /aria-label="Practice method"/);

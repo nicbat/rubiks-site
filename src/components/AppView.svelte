@@ -3,6 +3,9 @@
   import Badge from "../lib/components/ui/badge/badge.svelte";
   import { methodGroups, recommendedVariant } from "../learning-methods.js";
   import { caseDiagram as renderCaseDiagram } from "../case-diagram.js";
+  import { f2lDiagram } from "../f2l-diagram.js";
+  import { caseCube } from "../cube.js";
+  import { displayCube } from "../display-colors.js";
   import { createProgressIndex } from "../progress-index.js";
   import { icon } from "../icons.js";
   import Button from "../lib/components/ui/button/button.svelte";
@@ -98,6 +101,16 @@
     <Badge class={s.label === "Confident" ? "confident" : ""}>{s.label}</Badge>
   {/snippet}
 
+  {#snippet caseCubeView(c)}
+    {@html f2lDiagram(
+      displayCube(
+        caseCube(c.algorithms[variant(c)].moves),
+        preferences.displayTop,
+      ),
+      `${c.name} on a cube`,
+      { full: true },
+    )}
+  {/snippet}
   {#snippet sideToggle()}
     <div class="side-option">
       <Label class="setting-toggle"
@@ -124,6 +137,7 @@
     stages,
     caseAlias,
     caseDiagram,
+    caseCubeView,
     badge,
     aliasMarkup,
     sideToggle,

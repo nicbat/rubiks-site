@@ -1,9 +1,19 @@
-/* Dashboard: the next step beside today's numbers, quick actions below, and
-   the case of the day. One column on phones. */
+/* Dashboard: a console of the next step beside today's instrument, a row
+   of function keys, then quieter panels for the learning set, the case of
+   the day and recent activity. One column on phones. Both themes share the
+   layout; tokens give each its own face (molded beige and LCD by day, black
+   plates and neon by night). */
 .dashboard-home {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: 24px 20px;
+}
+/* Two tiers of depth: the console stands proud, the rest sits lower. */
+.dashboard-home :is(.dashboard-next, .dashboard-today) {
+  --panel-depth: var(--console-depth);
+}
+.dashboard-home :is(.dashboard-learning, .dashboard-case, .dashboard-recent) {
+  --panel-depth: var(--quiet-depth);
 }
 .dashboard-home .dashboard-panel {
   margin: 0;
@@ -15,13 +25,83 @@
 }
 .dashboard-eyebrow {
   margin: 0 0 6px;
-  font: 400 11px/1 var(--font-display);
+  font: var(--display-weight) 11px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-/* Next step: two first paths, or the course in progress. */
+/* Next step: two first paths, or the course in progress, beside today's
+   case on a whole cube. The course name is the page's one big print. */
+.dashboard-home .dashboard-next {
+  --panel-face: var(--console-face);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 32px;
+  min-height: 240px;
+}
+.dashboard-next > :not(.dashboard-cube) {
+  grid-column: 1;
+}
+.dashboard-cube {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.dashboard-cube svg {
+  display: block;
+  width: 190px;
+  /* The shared 3D diagram caps itself at 60% of its box for guide rows. */
+  max-width: none;
+  height: auto;
+  filter: var(--hero-shadow);
+}
+/* Stickers in the theme's own cube colors, set in black plastic. */
+.dashboard-cube polygon {
+  stroke: var(--housing);
+  stroke-width: 2.5px;
+}
+.dashboard-cube [data-color="U"] {
+  fill: var(--cube-yellow);
+}
+.dashboard-cube [data-color="D"] {
+  fill: var(--cube-white);
+}
+.dashboard-cube [data-color="F"] {
+  fill: var(--cube-green);
+}
+.dashboard-cube [data-color="B"] {
+  fill: var(--cube-blue);
+}
+.dashboard-cube [data-color="R"] {
+  fill: var(--cube-orange);
+}
+.dashboard-cube [data-color="L"] {
+  fill: var(--cube-red);
+}
+.dashboard-next .course-continue-list > h2,
+.dashboard-today h2 {
+  margin: 0 0 18px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dashboard-home .course-resume-row strong {
+  display: block;
+  font: var(--display-weight) 52px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+  overflow-wrap: anywhere;
+}
+.dashboard-home .course-resume-row p {
+  margin: 10px 0 14px;
+  font-size: 15px;
+}
+.dashboard-home .course-resume-row .primary {
+  min-height: 48px;
+  padding-inline: 24px;
+}
 .path-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -56,67 +136,103 @@
   gap: 12px 20px;
   margin-top: 20px;
 }
-/* One pixel segment per section, lit in the brand gradient when done. */
+/* One LED segment per section in a bezel strip, lit when done. */
 .step-bar {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--bezel);
+  border-radius: var(--radius);
+  box-shadow: var(--segment-lip);
 }
 .step-bar i {
-  flex: 1;
-  max-width: 48px;
-  height: 10px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
+  width: 30px;
+  height: 8px;
+  background: var(--segment-off);
+  border-radius: 1px;
 }
 .step-bar i.done {
-  background: linear-gradient(var(--brand-top), var(--brand-bottom));
-  border-color: transparent;
+  background: var(--led-on);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--led-on) 70%, transparent);
 }
 
-/* Today: three readouts in the timer's segment-display face. */
+/* Today: an instrument whose three readouts sit in one LCD window. */
+.dashboard-home .dashboard-today {
+  --panel-face: var(--instrument-face);
+  color: var(--instrument-ink);
+}
+/* By day the charcoal instrument keeps the molded bevel in its own tones. */
+:root[data-theme="light"] .dashboard-home .dashboard-panel.dashboard-today {
+  border-color: var(--instrument-bevel-light) var(--instrument-bevel-shade)
+    var(--instrument-bevel-shade) var(--instrument-bevel-light);
+}
+.dashboard-today h2 {
+  margin-bottom: 14px;
+  color: var(--instrument-label);
+}
 .dashboard-today dl {
   display: grid;
-  gap: 14px;
-  margin: 6px 0 0;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--instrument-lcd);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 0 3px 6px #00000059,
+    var(--instrument-window-ring);
 }
 .dashboard-today dl > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--lcd-ink) 15%, transparent);
 }
 .dashboard-today dl > div:last-child {
   padding-bottom: 0;
   border-bottom: 0;
 }
 .dashboard-today dt {
-  color: var(--muted);
-  font-size: 14px;
+  font: 600 11px/1.2 var(--font-mono);
+  font-stretch: var(--mono-stretch);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--lcd-ink) 75%, transparent);
 }
 .dashboard-today dd {
   margin: 0;
-  font: 700 24px/1 var(--font-lcd);
-  color: var(--ink);
+  font: 700 30px/1 var(--font-lcd);
+  color: var(--lcd-ink);
+  text-shadow: var(--lcd-glow);
 }
 
-/* Quick actions: large keys, each with its destination's sticker chip. */
+/* Quick actions: a row of function keys set in a recessed well, each with
+   its destination's sticker on black plastic as its legend. */
 .quick-actions {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+  padding: 12px;
+  background: var(--well);
+  border-radius: calc(var(--radius-lg) * 1.5);
+  box-shadow: var(--well-shadow);
 }
 .quick-actions .quick-key {
+  --key-face: var(--fkey-face);
+  --key-shadow: var(--fkey-shadow);
   position: relative;
   display: grid;
   justify-content: start;
   justify-items: start;
-  align-content: center;
-  gap: 4px;
-  min-height: 72px;
-  padding: 14px 16px 14px 40px;
+  align-content: space-between;
+  gap: 8px;
+  min-height: 108px;
+  padding: 16px 52px 14px 16px;
   text-align: left;
   text-transform: none;
   letter-spacing: 0;
@@ -125,15 +241,17 @@
 .quick-actions .quick-key::before {
   content: "";
   position: absolute;
-  left: 16px;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  translate: 0 -50%;
+  right: 16px;
+  top: 16px;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
   background: var(--c);
+  box-shadow: 0 0 0 3px var(--housing);
 }
 .quick-key strong {
-  font: 400 14px/1.2 var(--font-display);
+  font: var(--display-weight) 15px/1.2 var(--font-display);
+  font-stretch: var(--display-stretch);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -173,6 +291,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Narrower consoles move the cube to the corner and keep the text clear of
+   it: on phones, and below laptop widths for a new learner, whose two path
+   choices need the full width. */
+@media (max-width: 1100px) {
+  .dashboard-home .dashboard-next:has(.path-choices) {
+    display: block;
+    min-height: 0;
+  }
+  .dashboard-next:has(.path-choices) .dashboard-cube {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  .dashboard-next:has(.path-choices) .dashboard-cube svg {
+    width: 76px;
+  }
+  .dashboard-next:has(.path-choices) > h2 {
+    padding-right: 84px;
+  }
+  /* Path choices start below the cube. */
+  .dashboard-next > .path-choices {
+    margin-top: 40px;
+  }
+}
 @media (max-width: 700px) {
   .dashboard-home {
     grid-template-columns: minmax(0, 1fr);
@@ -180,6 +322,26 @@
   }
   .dashboard-home .dashboard-panel {
     padding: 18px;
+  }
+  .dashboard-home .dashboard-next {
+    display: block;
+    min-height: 0;
+  }
+  .dashboard-cube {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  .dashboard-cube svg {
+    width: 76px;
+  }
+  .dashboard-next > h2,
+  .dashboard-next .course-continue-list > h2,
+  .dashboard-home .course-resume-row > div > :is(strong, p) {
+    padding-right: 84px;
+  }
+  .dashboard-home .course-resume-row strong {
+    font-size: 36px;
   }
   .path-choices {
     grid-template-columns: minmax(0, 1fr);
@@ -198,6 +360,9 @@
   .quick-actions {
     grid-template-columns: minmax(0, 1fr);
   }
+  .quick-actions .quick-key {
+    min-height: 76px;
+  }
 }
 
 .dashboard-learning,
@@ -209,33 +374,88 @@
   margin: 0;
 }
 .dashboard-home .course-resume-row {
-  margin-block: 12px;
-  padding: 12px 0;
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
   background: none;
 }
+.dashboard-home .course-resume-row + .course-resume-row {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+/* Learning set: a recessed rack of the first four cases, one bay each,
+   with a narrow last bay counting the rest. Seams divide the bays (each
+   draws its right and bottom seam; the rack clips the outer ones). Bays are
+   labels, not controls, so they stay flat. */
 .learning-set-preview {
+  /* Unlit squares take the well's own tone so they don't sink into it. */
+  --diagram-muted: var(--well-diagram-muted);
   list-style: none;
   padding: 0;
   margin: 16px 0 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  display: flex;
+  overflow: hidden;
+  background: var(--well);
+  border-radius: calc(var(--radius-lg) * 1.5);
+  box-shadow: var(--well-shadow);
 }
 .learning-set-preview li {
+  flex: 1 1 0;
   min-width: 0;
   display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 16px 18px;
   overflow-wrap: anywhere;
+  box-shadow:
+    1px 0 0 var(--well-line),
+    0 1px 0 var(--well-line);
 }
 .learning-set-preview svg {
-  width: 72px;
-  height: 72px;
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
   max-width: 100%;
 }
+.learning-set-preview strong {
+  align-self: end;
+}
 .learning-set-preview small {
+  align-self: start;
   color: var(--muted);
+}
+.learning-set-preview .learning-set-more {
+  flex: 0 0 auto;
+  grid-template-columns: auto;
+  justify-items: center;
+  padding-inline: 26px;
+  text-align: center;
+}
+.learning-set-more strong {
+  font: var(--display-weight) 22px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+}
+/* Narrower racks stack each bay: the diagram over its name and status. */
+@media (max-width: 1000px) {
+  .learning-set-preview li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    padding: 16px 10px;
+    text-align: center;
+  }
+  .learning-set-preview svg {
+    grid-row: auto;
+  }
+  .learning-set-preview .learning-set-more {
+    padding-inline: 16px;
+  }
 }
 .recent-active-days {
   list-style: none;
@@ -257,8 +477,18 @@
   grid-template-columns: minmax(0, 640px);
   justify-content: center;
 }
-@media (max-width: 500px) {
+/* Phones rack the bays two by two, with the count in a strip below. */
+@media (max-width: 600px) {
   .learning-set-preview {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-set-preview .learning-set-more {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 8px;
+    padding-block: 12px;
   }
 }

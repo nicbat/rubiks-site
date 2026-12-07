@@ -46,7 +46,11 @@ for (const viewport of [
         "font-weight",
         "700",
       );
-      await expect(control).toHaveCSS("border-radius", "2px");
+      // The shared control radius: 2px by night, a little softer by day.
+      await expect(control).toHaveCSS(
+        "border-radius",
+        theme === "dark" ? "2px" : "3px",
+      );
       expect(
         await options
           .getByRole("option", { selected: true })
@@ -80,7 +84,11 @@ for (const viewport of [
       await page.getByRole("button", { name: "Guides", exact: true }).click();
       await page.getByRole("button", { name: "Notation", exact: true }).click();
       const move = page.getByRole("combobox", { name: "Move to preview" });
-      await expect(move).toHaveCSS("border-radius", "0px");
+      // Square and dog-eared by night; small rounded corners by day.
+      await expect(move).toHaveCSS(
+        "border-radius",
+        theme === "dark" ? "0px" : /^[1-9][\d.]*px$/,
+      );
       await expect(move).toHaveCSS("box-shadow", "none");
       const size = await move.boundingBox();
       expect(size.height).toBeGreaterThanOrEqual(44);

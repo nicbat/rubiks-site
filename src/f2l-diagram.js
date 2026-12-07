@@ -3,11 +3,12 @@ import { palette } from "./diagram.js";
 import { escape } from "./html.js";
 
 // Static U/F/R preview. Track piece identities through moves and optional
-// viewing rotations; the default highlights the front-right F2L pair.
+// viewing rotations; the default highlights the front-right F2L pair. With
+// full, every sticker shows its color (the Dashboard's cube).
 export function f2lDiagram(
   cube,
   label = "F2L pair diagram",
-  { targets: highlighted = ["DFR", "FR"], rotation = "" } = {},
+  { targets: highlighted = ["DFR", "FR"], rotation = "", full = false } = {},
 ) {
   if (rotation) cube = applyAlg(cube, rotation);
   const identities = highlighted.map((piece) => [...piece].sort().join(""));
@@ -35,7 +36,7 @@ export function f2lDiagram(
           const p = position(row, col);
           const color = colorAt(cube, p, normals[face]);
           const target = targets.has(p.join(","));
-          const shown = target || (row === 1 && col === 1);
+          const shown = full || target || (row === 1 && col === 1);
           const points = [
             [0, 0],
             [1, 0],

@@ -42,6 +42,7 @@
     catalog,
     variant,
     caseDiagram,
+    caseCubeView,
     selected,
     status,
     courseSummaries,
@@ -59,6 +60,10 @@
   <div class="page-toolbar"><h1 class="sr-only">Dashboard</h1></div>
   <div class="dashboard-home">
     <Card class="dashboard-panel dashboard-next">
+      <!-- Decorative: today's case on a whole cube; its panel below names it. -->
+      <div class="dashboard-cube" aria-hidden="true">
+        {@render caseCubeView(featured)}
+      </div>
       {#if started}
         <CourseContinue
           progress={state.progress}
@@ -135,11 +140,10 @@
               {@render caseDiagram(c)}<strong>{c.name}</strong><small
                 >{status(c).label}</small
               >
-            </li>{/each}
+            </li>{/each}{#if list.length > 4}<li class="learning-set-more">
+              <strong>+{list.length - 4}</strong> <small>more</small>
+            </li>{/if}
         </ul>
-        {#if list.length > 4}<p class="muted">
-            {list.length - 4} more in your learning set
-          </p>{/if}
       {:else}<p class="muted">
           Choose a few cases to start learning. Add more any time.
         </p>{/if}

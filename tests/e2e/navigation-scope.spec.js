@@ -60,9 +60,9 @@ async function paintedUnderline(page, box, { fill, others }) {
 
 // Sticker tiles (colored chip per destination) belong to the main navigation
 // only. The footer's reference links and Backup and transfer are framed keys of
-// their own, in the brand gradient and display face, with room inside the
-// frame and space between them.
-test("footer links are spaced brand keys without main-nav tiles", async ({
+// their own, in the device frame (ink by day, the brand gradient by night) and
+// display face, with room inside the frame and space between them.
+test("footer links are spaced framed keys without main-nav tiles", async ({
   page,
 }) => {
   await page.goto("/home");
@@ -74,42 +74,55 @@ test("footer links are spaced brand keys without main-nav tiles", async ({
   });
   // Spelled out: Silkscreen's ampersand reads like a dollar sign.
   await expect(backup).toHaveText("Backup and transfer");
-  const boxes = [];
-  for (const key of [...(await links.all()), backup]) {
-    const style = await key.evaluate((el) => {
-      const css = getComputedStyle(el);
-      return {
-        chip: getComputedStyle(el, "::before").content,
-        border: parseFloat(css.borderTopWidth),
-        borderColor: css.borderTopColor,
-        background: css.backgroundImage,
-        font: css.fontFamily,
-        padding: parseFloat(css.paddingLeft),
-        fits: el.scrollWidth <= el.clientWidth,
-      };
-    });
-    expect(style.chip, "no main-nav chip").toBe("none");
-    expect(style.border, "framed").toBeGreaterThan(0);
-    // The frame is the brand gradient showing through a clear border.
-    expect(style.borderColor).toBe("rgba(0, 0, 0, 0)");
-    expect(style.background).toContain(
-      "linear-gradient(rgb(255, 42, 109), rgb(157, 60, 255))",
-    );
-    expect(style.font).toContain("Silkscreen");
-    expect(style.padding, "room inside the frame").toBeGreaterThanOrEqual(12);
-    expect(style.fits).toBe(true);
-    boxes.push(await key.boundingBox());
+  const looks = {
+    dark: {
+      frame: "linear-gradient(rgb(255, 42, 109), rgb(157, 60, 255))",
+      font: "Silkscreen",
+    },
+    light: {
+      // A molded bevel: lit above, shaded below.
+      frame: "linear-gradient(rgb(250, 247, 239), rgb(170, 160, 137))",
+      font: "Martian Mono",
+    },
+  };
+  for (const [theme, look] of Object.entries(looks)) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.mouse.move(1, 1);
+    const boxes = [];
+    for (const key of [...(await links.all()), backup]) {
+      const style = await key.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return {
+          chip: getComputedStyle(el, "::before").content,
+          border: parseFloat(css.borderTopWidth),
+          borderColor: css.borderTopColor,
+          background: css.backgroundImage,
+          font: css.fontFamily,
+          padding: parseFloat(css.paddingLeft),
+          fits: el.scrollWidth <= el.clientWidth,
+        };
+      });
+      expect(style.chip, "no main-nav chip").toBe("none");
+      expect(style.border, "framed").toBeGreaterThan(0);
+      // The frame is a gradient showing through a clear border.
+      expect(style.borderColor).toBe("rgba(0, 0, 0, 0)");
+      expect(style.background, `${theme} frame`).toContain(look.frame);
+      expect(style.font, `${theme} face`).toContain(look.font);
+      expect(style.padding, "room inside the frame").toBeGreaterThanOrEqual(12);
+      expect(style.fits, `${theme} label fits`).toBe(true);
+      boxes.push(await key.boundingBox());
+    }
+    // Hovering keeps the painted frame instead of a solid border.
+    if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) {
+      await backup.hover();
+      await expect(backup).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+    }
+    const [first, second] = boxes;
+    const apart =
+      second.y >= first.y + first.height ||
+      second.x - (first.x + first.width) >= 8;
+    expect(apart, `${theme} links do not run together`).toBe(true);
   }
-  // Hovering keeps the gradient frame instead of a solid border.
-  if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) {
-    await backup.hover();
-    await expect(backup).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
-  }
-  const [first, second] = boxes;
-  const apart =
-    second.y >= first.y + first.height ||
-    second.x - (first.x + first.width) >= 8;
-  expect(apart, "links do not run together").toBe(true);
   // The main navigation keeps its tiles.
   const main = page
     .getByRole("navigation", { name: "Main navigation" })
@@ -121,7 +134,8 @@ test("footer links are spaced brand keys without main-nav tiles", async ({
 });
 
 // The header brand is a flame-wrapped mark and a drawn wordmark; its link
-// keeps the "Last Layer" name.
+// keeps the "Last Layer" name. By day both are drawn in LCD ink inside a
+// green display window; by night they sit on the black plate in neon.
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 667, height: 375 },
@@ -138,8 +152,66 @@ for (const viewport of [
     await expect(wordmark).toHaveAttribute("aria-hidden", "true");
     const logo = brand.locator(".brand-logo");
     await expect(logo).toHaveAttribute("aria-hidden", "true");
-    await expect(logo.locator("svg.brand-flame")).toBeVisible();
     await expect(logo.locator(".brand-mark i")).toHaveCount(4);
+    const flame = logo.locator("svg.brand-flame");
+    const inside = (inner, outer) =>
+      inner.x >= outer.x &&
+      inner.y >= outer.y &&
+      inner.x + inner.width <= outer.x + outer.width &&
+      inner.y + inner.height <= outer.y + outer.height;
+    // By day the brand is an LCD: the window's green in a charcoal bezel,
+    // with the fireball, the mark's cells and the wordmark in its one ink.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(flame).toBeVisible();
+    const lcd = await brand.evaluate((el) => {
+      const css = getComputedStyle(el);
+      const resolve = (value) => {
+        const probe = document.createElement("i");
+        probe.style.color = value;
+        el.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      };
+      const ink = resolve("var(--lcd-ink)");
+      return {
+        face: css.backgroundColor === resolve("var(--lcd-bg)"),
+        bezel: css.borderTopColor === resolve("var(--bezel)"),
+        frame: parseFloat(css.borderTopWidth),
+        cells: [...el.querySelectorAll(".brand-mark i")].every(
+          (cell) => getComputedStyle(cell).backgroundColor === ink,
+        ),
+        flame: resolve("var(--flame-top)") === ink,
+        wordmark: resolve("var(--brand-top)") === ink,
+      };
+    });
+    expect(lcd).toEqual({
+      face: true,
+      bezel: true,
+      frame: 3,
+      cells: true,
+      flame: true,
+      wordmark: true,
+    });
+    // Everything drawn on the display stays inside its window.
+    const glass = await brand.boundingBox();
+    expect(inside(await flame.boundingBox(), glass), "flame on the LCD").toBe(
+      true,
+    );
+    expect(
+      inside(await wordmark.boundingBox(), glass),
+      "wordmark on the LCD",
+    ).toBe(true);
+    expect(
+      inside(glass, await page.locator(".header").boundingBox()),
+      "LCD inside the header",
+    ).toBe(true);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // By night there is no window: the neon brand sits on the plate.
+    await expect(brand).toHaveCSS("border-top-width", "0px");
+    await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(flame).toBeVisible();
     const [mark, header, tray, logoBox] = await Promise.all([
       wordmark.boundingBox(),
       page.locator(".header").boundingBox(),
@@ -148,7 +220,7 @@ for (const viewport of [
     ]);
     // The flame overhangs the logo but stays inside the header and clear of
     // the wordmark.
-    const fire = await logo.locator("svg.brand-flame").boundingBox();
+    const fire = await flame.boundingBox();
     expect(fire.x).toBeGreaterThanOrEqual(header.x);
     expect(fire.y).toBeGreaterThanOrEqual(header.y);
     expect(fire.y + fire.height).toBeLessThanOrEqual(header.y + header.height);
@@ -236,14 +308,17 @@ for (const viewport of [
 
 // The highlighted nav button already names each top-level page, so its h1 is
 // for assistive tech only and the page starts with content (or a slim row of
-// page actions) right under the nav. Only the current button is underlined,
-// in its own color, without touching a wrapped row below.
+// page actions) right under the nav. By night only the current button is
+// underlined, in its own color, without touching a wrapped row below. By day
+// the buttons are chassis switches with an LED lens set into each key: the
+// current one is pressed in with its LED lit in that destination's night
+// color, and the rest stand raised with their LEDs off and plain frames.
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 320, height: 720 },
   { width: 667, height: 375 },
 ])
-  test(`top-level pages are named by an underlined nav button, not a visible title, at ${viewport.width}×${viewport.height}`, async ({
+  test(`top-level pages are named by a marked nav button, not a visible title, at ${viewport.width}×${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -252,91 +327,160 @@ for (const viewport of [
     const navigation = page.getByRole("navigation", {
       name: "Main navigation",
     });
-    for (const label of [
-      "Dashboard",
-      "Courses",
-      "Profile",
-      "Timer",
-      "About",
-      "Settings",
-    ]) {
-      const button = navigation.getByRole("button", {
-        name: label,
-        exact: true,
-      });
-      await button.click();
-      await expect(button).toHaveAttribute("aria-current", "page");
-      const key = await button.evaluate((el) => {
-        const style = getComputedStyle(el);
-        const others = [...el.parentElement.children].filter((b) => b !== el);
-        return {
-          fill: style.backgroundColor,
-          cut: parseFloat(style.getPropertyValue("--cut")),
-          glow: getComputedStyle(el, "::after").boxShadow,
-          // The underline is paint only: the key has no layout overflow.
-          overflow:
-            el.scrollWidth > el.clientWidth ||
-            el.scrollHeight > el.clientHeight,
-          others: others.map((b) => b.getBoundingClientRect().toJSON()),
-          othersUnderlined: others.filter(
-            (b) => getComputedStyle(b, "::after").content !== "none",
-          ).length,
-        };
-      });
-      const keyBox = await button.boundingBox();
-      const band = await paintedUnderline(page, keyBox, key);
-      expect(band, `${label} underline is painted`).not.toBeNull();
-      expect(key.overflow, `${label} key has no layout overflow`).toBe(false);
-      expect(band.bottom - band.top).toBeGreaterThanOrEqual(2);
-      // The line runs from the start of the bottom-left chamfer to the
-      // bottom-right corner, so neither end is clipped.
-      expect(
-        Math.abs(band.left - (keyBox.x + key.cut)),
-        `${label} underline starts at the chamfer`,
-      ).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(band.right - (keyBox.x + keyBox.width)),
-        `${label} underline ends at the corner`,
-      ).toBeLessThanOrEqual(1);
-      // A soft glow falls further down than the line.
-      const [line, glow] = [
-        ...key.glow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g),
-      ].map(([, , y, blur]) => ({ y: Number(y), blur: Number(blur) }));
-      expect(glow.y, `${label} underline glows downward`).toBeGreaterThan(
-        line.y,
-      );
-      expect(glow.blur).toBeGreaterThan(0);
-      expect(
-        key.others.some(
-          (r) =>
-            r.left < band.right &&
-            r.right > band.left &&
-            r.top < band.bottom &&
-            r.bottom > band.top,
-        ),
-        `${label} underline clears other keys`,
-      ).toBe(false);
-      expect(key.othersUnderlined).toBe(0);
-      const title = page.getByRole("heading", { level: 1 });
-      await expect(title).toHaveCount(1);
-      await expect(title).toHaveAccessibleName(label);
-      const box = await title.boundingBox();
-      if (["Settings", "Profile"].includes(label)) {
+    // Each destination's sticker color by night, which its LED takes by day.
+    const night = {};
+    for (const theme of ["dark", "light"]) {
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      for (const label of [
+        "Dashboard",
+        "Courses",
+        "Profile",
+        "Timer",
+        "About",
+        "Settings",
+      ]) {
+        const button = navigation.getByRole("button", {
+          name: label,
+          exact: true,
+        });
+        await button.click();
+        await expect(button).toHaveAttribute("aria-current", "page");
+        const key = await button.evaluate((el) => {
+          const style = getComputedStyle(el);
+          const keys = [...el.parentElement.children];
+          const others = keys.filter((b) => b !== el);
+          // A color custom property as a key sees it, resolved to rgb().
+          const resolve = (b, name) => {
+            const probe = document.createElement("i");
+            probe.style.color = getComputedStyle(b).getPropertyValue(name);
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+          };
+          const sticker = (b) => resolve(b, "--c");
+          const drop = (b) => new DOMMatrix(getComputedStyle(b).transform).f;
+          const bulb = (b) => getComputedStyle(b, "::before").backgroundColor;
+          return {
+            fill: style.backgroundColor,
+            cut: parseFloat(style.getPropertyValue("--cut")),
+            chamfer: parseFloat(style.getPropertyValue("--chamfer")),
+            radius: parseFloat(style.borderBottomLeftRadius),
+            frame: parseFloat(style.borderBottomWidth),
+            glow: getComputedStyle(el, "::after").boxShadow,
+            underlined: getComputedStyle(el, "::after").content !== "none",
+            // The underline is paint only: the key has no layout overflow.
+            overflow:
+              el.scrollWidth > el.clientWidth ||
+              el.scrollHeight > el.clientHeight,
+            others: others.map((b) => b.getBoundingClientRect().toJSON()),
+            othersUnderlined: others.filter(
+              (b) => getComputedStyle(b, "::after").content !== "none",
+            ).length,
+            drop: drop(el),
+            othersDrop: others.map(drop),
+            sticker: sticker(el),
+            led: bulb(el),
+            othersOff: others.filter(
+              (b) => bulb(b) === resolve(b, "--bulb-off"),
+            ).length,
+            // The LED is a flex item of the key, not placed on the chassis.
+            ledsInKeys: keys.every(
+              (b) => getComputedStyle(b, "::before").position === "static",
+            ),
+            frames: new Set(keys.map((b) => getComputedStyle(b).borderTopColor))
+              .size,
+            keyFrames: keys.filter(
+              (b) =>
+                getComputedStyle(b).borderTopColor ===
+                resolve(b, "--key-frame"),
+            ).length,
+          };
+        });
+        expect(key.overflow, `${label} key has no layout overflow`).toBe(false);
+        expect(key.othersUnderlined).toBe(0);
+        if (theme === "light") {
+          expect(key.underlined, `${theme} ${label} has no underline`).toBe(
+            false,
+          );
+          expect(
+            key.drop,
+            `${theme} ${label} switch is pressed in`,
+          ).toBeGreaterThan(1);
+          expect(key.othersDrop, "other switches stand raised").toEqual(
+            key.othersDrop.map(() => 0),
+          );
+          // The lit LED glows in the destination's night color; the rest
+          // are off. Each sits inside its key.
+          expect(key.led, `${theme} ${label} LED takes its night color`).toBe(
+            night[label],
+          );
+          expect(key.othersOff, "other LEDs show the off color").toBe(
+            key.others.length,
+          );
+          expect(key.ledsInKeys, "LEDs are part of their keys").toBe(true);
+          expect(key.frames, "every switch shares one frame color").toBe(1);
+          expect(key.keyFrames, "every frame is the plain key frame").toBe(
+            key.others.length + 1,
+          );
+        } else {
+          night[label] = key.sticker;
+          const keyBox = await button.boundingBox();
+          const band = await paintedUnderline(page, keyBox, key);
+          expect(band, `${label} underline is painted`).not.toBeNull();
+          expect(band.bottom - band.top).toBeGreaterThanOrEqual(2);
+          // The line runs from the start of the bottom-left chamfer to the
+          // bottom-right corner, so neither end is clipped.
+          const start = Math.max(key.cut * key.chamfer, key.frame + key.radius);
+          expect(
+            Math.abs(band.left - (keyBox.x + start)),
+            `${label} underline starts at the chamfer`,
+          ).toBeLessThanOrEqual(1);
+          expect(
+            Math.abs(band.right - (keyBox.x + keyBox.width)),
+            `${label} underline ends at the corner`,
+          ).toBeLessThanOrEqual(1);
+          // A soft glow falls further down than the line.
+          const [line, glow] = [
+            ...key.glow.matchAll(/(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px/g),
+          ].map(([, , y, blur]) => ({ y: Number(y), blur: Number(blur) }));
+          expect(glow.y, `${label} underline glows downward`).toBeGreaterThan(
+            line.y,
+          );
+          expect(glow.blur).toBeGreaterThan(0);
+          expect(
+            key.others.some(
+              (r) =>
+                r.left < band.right &&
+                r.right > band.left &&
+                r.top < band.bottom &&
+                r.bottom > band.top,
+            ),
+            `${label} underline clears other keys`,
+          ).toBe(false);
+        }
+        const title = page.getByRole("heading", { level: 1 });
+        await expect(title).toHaveCount(1);
+        await expect(title).toHaveAccessibleName(label);
+        const box = await title.boundingBox();
+        if (["Settings", "Profile"].includes(label)) {
+          expect(
+            box.width,
+            `${label} keeps its visible page title`,
+          ).toBeGreaterThan(1);
+          expect(box.height).toBeGreaterThan(1);
+          continue;
+        }
         expect(
           box.width,
-          `${label} keeps its visible page title`,
-        ).toBeGreaterThan(1);
-        expect(box.height).toBeGreaterThan(1);
-        continue;
+          `${label} title is visually hidden`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          box.height,
+          `${label} title is visually hidden`,
+        ).toBeLessThanOrEqual(1);
       }
-      expect(
-        box.width,
-        `${label} title is visually hidden`,
-      ).toBeLessThanOrEqual(1);
-      expect(
-        box.height,
-        `${label} title is visually hidden`,
-      ).toBeLessThanOrEqual(1);
     }
     // Page actions that shared the old title row stay in reach.
     await openProgress(page);
