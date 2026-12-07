@@ -8,7 +8,7 @@ Dark mode is neon arcade. Light mode is its own identity, not dark mode's invers
 
 Nothing else belongs, so these go:
 
-- **Arcade and racing:** the fireball, the checkered flag, glowing outlines.
+- **Arcade and racing:** the colored fireball, the checkered flag, glowing outlines.
 - **Industrial hardware:** rivets, vents, engraved corner lines.
 - **Neo-brutalist web:** 2px ink outlines with hard offset shadows on everything.
 
@@ -55,7 +55,8 @@ Nothing floats, so there are no offset shadows.
 **Decoration budget:**
 
 - **Keep:** the six-color stripe on the header, the LCD's ghost segments, the nav switches and their indicator lights.
-- **Use one LED color for indicators.**
+- **Keep, on the display only:** the pixel wordmark and the logo fireball, drawn in LCD ink inside a green window on the header. Pixel art belongs to the screen, never to the case.
+- **Use one LED color for indicators.** The exception is the nav: each key's own LED lights in its destination's night color, so the six places keep their colors in both themes.
 - **Drop everything else.**
 
 ## Two directions to compare

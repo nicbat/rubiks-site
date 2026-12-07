@@ -21,11 +21,21 @@ function readPreference() {
   }
 }
 
+// The theme a preference resolves to. Without a browser (rendering views in
+// tests) System means light.
+export function resolveTheme(
+  choice,
+  systemDark = typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+) {
+  return choice === "dark" || (choice === "system" && systemDark)
+    ? "dark"
+    : "light";
+}
+
 function applyTheme() {
-  const dark =
-    preference === "dark" ||
-    (preference === "system" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = resolveTheme(preference) === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document
     .querySelector('meta[name="theme-color"]')
@@ -36,6 +46,12 @@ function applyTheme() {
 export function themePreference() {
   subscribePreference();
   return preference;
+}
+
+// The theme on show, following the system when the preference is System.
+export function activeTheme() {
+  subscribePreference();
+  return resolveTheme(preference);
 }
 
 export function setThemePreference(next) {

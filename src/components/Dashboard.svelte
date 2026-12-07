@@ -140,11 +140,10 @@
               {@render caseDiagram(c)}<strong>{c.name}</strong><small
                 >{status(c).label}</small
               >
-            </li>{/each}
+            </li>{/each}{#if list.length > 4}<li class="learning-set-more">
+              <strong>+{list.length - 4}</strong> <small>more</small>
+            </li>{/if}
         </ul>
-        {#if list.length > 4}<p class="muted">
-            {list.length - 4} more in your learning set
-          </p>{/if}
       {:else}<p class="muted">
           Choose a few cases to start learning. Add more any time.
         </p>{/if}

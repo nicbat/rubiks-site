@@ -147,20 +147,23 @@
     0 3px 4px -1px #3a302047;
   --mod-start-shadow: var(--mod-key-shadow);
   /* Chassis switches (the nav by day): a pressed switch sinks by its travel
-     onto a shaded face. Each indicator LED sits in a charcoal bezel: grey
-     when off, and the one indicator green when lit. */
+     onto a shaded face. Each key carries an indicator LED lens in a
+     charcoal bezel: smoked when off, and lit in its destination's night
+     sticker color (the dark theme's --cube-* values). --led-on is the one
+     green for every other indicator. */
   --switch-travel: 3px;
   --switch-sunk-face: #e4ddcd;
   --switch-sunk-shadow: inset 0 2px 4px #3a302040, inset 0 -1px 0 #faf7ef;
   --led-on: #2fbf55;
   --bulb-off: #7d7564;
-  --bulb-ring: 0 0 0 2px var(--bezel);
-  /* The bulbs sit on the chassis above their switches, not on the keys: how
-     far above each key's inner top edge a bulb's top sits, the room the nav
-     leaves above its first row, and the gap between wrapped rows. */
-  --bulb-rise: 18px;
-  --nav-lamp-space: 18px;
-  --nav-row-gap: 26px;
+  --led-red: #ff2e4d;
+  --led-orange: #ff8a1f;
+  --led-yellow: #ffe14d;
+  --led-green: #2bff88;
+  --led-blue: #3d8bff;
+  --led-white: #f4f4f0;
+  /* The gap between wrapped nav rows. */
+  --nav-row-gap: 10px;
   /* Depth and hardware detail. */
   --panel-face: var(--surface);
   /* Raised molding casts a short, soft shadow onto the case. */
@@ -225,7 +228,6 @@
   --lamp-red-off: #5b302c;
   --lamp-yellow-off: #575027;
   --lamp-green-off: #29432f;
-  --lens-ring: 0 0 transparent;
   --lens-off-base: #2a2722;
   --lamp-halo: 55%;
   /* Header status lights get a bezel ring so white shows on beige. */
@@ -271,10 +273,18 @@
   --instrument-bevel-shade: #26231f;
   --segment-off: #4a453d;
   --segment-lip: 0 1px 0 var(--bevel-light);
+  /* Today's LCD window: its backing and the edge where it meets the
+     instrument. */
+  --instrument-lcd: var(--lcd-bg);
+  --instrument-window-ring: var(--segment-lip);
   --well: #d3cab6;
   --well-shadow:
     inset 0 3px 6px #3a302040, inset 0 0 0 1px #3a30201a,
     0 1px 0 var(--bevel-light);
+  /* The seam between bays of a divided well, and a diagram's unlit squares
+     inside one: darker than on a panel, so they stay clear of the well. */
+  --well-line: #bfb59f;
+  --well-diagram-muted: #b0a68f;
   --fkey-face: radial-gradient(130% 90% at 50% 0%, #fffdf7, var(--key) 65%);
   --fkey-shadow:
     inset 0 1px 0 #ffffff, inset 0 -5px 0 #d6ccb6, 0 1px 0 #7f7663,
@@ -369,7 +379,6 @@
   --font-display: "Silkscreen", "Martian Mono Variable", monospace;
   --display-weight: 400;
   --display-stretch: 100%;
-  --nav-lamp-space: 0px;
   --nav-row-gap: 14px;
   --press-shade: #000000b3;
   --plate: #0a0a0b;
@@ -401,7 +410,6 @@
   --lamp-red-off: #3a1c1f;
   --lamp-yellow-off: #3a3012;
   --lamp-green-off: #132e22;
-  --lens-ring: 0 0 transparent;
   --lens-off-base: #000;
   --lamp-halo: 100%;
   --signal-ring: 0 0 transparent;
@@ -440,8 +448,16 @@
   --led-on: var(--lcd-ink);
   --segment-off: #1d1d22;
   --segment-lip: 0 0 0 1px #26262b;
-  --well: #000000;
-  --well-shadow: inset 0 2px 6px #000000, inset 0 0 0 1px #26262b;
+  /* Recesses carry a color so they don't vanish into the black around
+     them: Today's window is backlit in the LCD's green with a lit rim, and
+     wells are deep violet, rimmed in the brand's purple. */
+  --instrument-lcd: #052014;
+  --instrument-window-ring: 0 0 0 1px #2bff8859, 0 0 16px #2bff8824;
+  --well: #150d28;
+  --well-shadow:
+    inset 0 2px 6px #000000b3, inset 0 0 0 1px #9d3cff73, 0 0 18px #9d3cff1f;
+  --well-line: #9d3cff40;
+  --well-diagram-muted: var(--diagram-muted);
   --fkey-face: var(--key-face);
   --fkey-shadow: var(--key-shadow);
   --hero-shadow: drop-shadow(0 0 18px #9d3cff40);

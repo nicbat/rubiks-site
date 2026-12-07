@@ -192,6 +192,135 @@ for (const viewport of [
   });
 }
 
+// The nav row has its own day/night switch at the right of the keys (under
+// them on phones). It sets Light or Dark outright, by pointer or keyboard,
+// and the choice shows in Settings and survives a reload.
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 320, height: 720 },
+  { width: 667, height: 375 },
+])
+  test(`the nav row's theme switch flips the theme at ${viewport.width}×${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("/home");
+    const html = page.locator("html");
+    const toggle = page.getByRole("switch", { name: "Dark mode", exact: true });
+    await expect(html).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    // It is not a destination.
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("switch"),
+    ).toHaveCount(0);
+    const layout = () =>
+      toggle.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const row = el.parentElement.getBoundingClientRect();
+        const keys = [...el.parentElement.querySelectorAll("nav button")].map(
+          (key) => key.getBoundingClientRect(),
+        );
+        const cap = el.querySelector(".theme-switch-cap");
+        const capBox = cap.getBoundingClientRect();
+        const track = el
+          .querySelector(".theme-switch-track")
+          .getBoundingClientRect();
+        return {
+          width: box.width,
+          height: box.height,
+          rightGap: row.right - box.right,
+          top: box.top,
+          bottom: box.bottom,
+          left: box.left,
+          firstRowTop: Math.min(...keys.map((key) => key.top)),
+          firstRowBottom: Math.min(...keys.map((key) => key.bottom)),
+          keysBottom: Math.max(...keys.map((key) => key.bottom)),
+          keysRight: Math.max(
+            ...keys
+              .filter((key) => key.top < box.bottom && key.bottom > box.top)
+              .map((key) => key.right),
+            -Infinity,
+          ),
+          capInTrack:
+            capBox.left >= track.left &&
+            capBox.right <= track.right &&
+            capBox.top >= track.top &&
+            capBox.bottom <= track.bottom,
+          capSide:
+            capBox.left + capBox.width / 2 < track.left + track.width / 2
+              ? "left"
+              : "right",
+          icons: [...cap.querySelectorAll("svg")].filter(
+            (svg) => getComputedStyle(svg).display !== "none",
+          ).length,
+          fits: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+    const check = async (side) => {
+      const look = await layout();
+      expect(look.width).toBeGreaterThanOrEqual(44);
+      expect(look.height).toBeGreaterThanOrEqual(44);
+      expect(
+        Math.abs(look.rightGap),
+        "aligned to the row's right",
+      ).toBeLessThan(1);
+      if (viewport.width > 700) {
+        // On the keys' first row, clear of every key beside it.
+        expect(look.top).toBeLessThan(look.firstRowBottom);
+        expect(look.bottom).toBeGreaterThan(look.firstRowTop);
+        expect(look.keysRight).toBeLessThanOrEqual(look.left);
+      } else expect(look.top).toBeGreaterThanOrEqual(look.keysBottom);
+      expect(look.capInTrack, "the cap stays in its track").toBe(true);
+      expect(look.capSide).toBe(side);
+      expect(look.icons, "one icon on the cap").toBe(1);
+      expect(look.fits, "no sideways scrolling").toBe(true);
+    };
+    await check("left");
+    await toggle.click();
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await check("right");
+    expect(
+      await page.evaluate(() => localStorage.getItem("last-layer-theme")),
+    ).toBe("dark");
+    // The explicit choice outlasts a reload, whatever the device asks for.
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    // The keyboard flips it back, and Settings shows the same choice.
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(html).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(toggle).toBeFocused();
+    await check("left");
+    await openSettings(page);
+    await expect(
+      page
+        .getByRole("radiogroup", { name: "Color theme" })
+        .getByRole("radio", { name: "Light", exact: true }),
+    ).toBeChecked();
+  });
+
+// With System chosen, the switch follows the device until it is used.
+test("the theme switch follows the system theme until it is used", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/home");
+  const toggle = page.getByRole("switch", { name: "Dark mode", exact: true });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+});
+
 test("toggle caps sit centered in their tracks when off and on", async ({
   page,
 }) => {

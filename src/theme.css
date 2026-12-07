@@ -62,6 +62,79 @@
   width: 18px;
   height: 18px;
 }
+/* The nav row's day/night switch: a slide switch set into the chassis at
+   the right of the keys. Its cap sits left with a sun by day and right with
+   a moon by night; the 28px travel is the same for either frame width. */
+.theme-switch {
+  flex: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  min-height: 44px;
+  margin-left: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.theme-switch-track {
+  position: relative;
+  box-sizing: border-box;
+  width: 56px;
+  height: 28px;
+  border: var(--frame-width) solid var(--key-frame);
+  border-radius: var(--radius);
+  background: var(--tray);
+  box-shadow: var(--tray-shadow);
+}
+.theme-switch-cap {
+  --cap: calc(26px - 2 * var(--frame-width));
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--cap);
+  height: var(--cap);
+  color: var(--key-ink);
+  border: 1px solid var(--key-frame);
+  border-radius: 1px;
+  background: var(--key-face);
+  box-shadow: var(--raise);
+  transition:
+    transform 0.12s,
+    border-color 0.15s;
+}
+.theme-switch .theme-switch-cap svg {
+  width: 14px;
+  height: 14px;
+}
+.theme-switch[aria-checked="true"] .theme-switch-cap {
+  transform: translateX(28px);
+}
+.theme-switch[aria-checked="false"] .theme-switch-cap svg:last-child,
+.theme-switch[aria-checked="true"] .theme-switch-cap svg:first-child {
+  display: none;
+}
+@media (hover: hover) {
+  .theme-switch:hover .theme-switch-cap {
+    border-color: var(--hover-edge);
+  }
+}
+/* Phones give the keys the whole row; the switch sits under them, still at
+   the right. */
+@media (max-width: 700px) {
+  .nav-wrap {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+  }
+  .theme-switch {
+    margin-left: 0;
+  }
+}
 .theme-control {
   display: flex;
   align-items: center;

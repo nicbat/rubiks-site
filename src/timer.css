@@ -553,7 +553,6 @@
     linear-gradient(#ffffff38, transparent 45%),
     radial-gradient(circle, #00000059 0.6px, transparent 1.1px) 0 0 / 3px 3px;
   background-color: var(--lamp-off);
-  box-shadow: var(--lens-ring);
   transition:
     background-color 0.12s,
     box-shadow 0.12s;
@@ -575,9 +574,7 @@
 .timer-lamp[data-lit] {
   background-color: var(--lamp-on);
   /* A hot core inside the lens. */
-  box-shadow:
-    var(--lens-ring),
-    inset 0 0 calc(var(--lamp) * 0.3) #ffffff73;
+  box-shadow: inset 0 0 calc(var(--lamp) * 0.3) #ffffff73;
 }
 .timer-status-slot {
   /* Reserve the hold cue so the button stays under the pressed pointer.

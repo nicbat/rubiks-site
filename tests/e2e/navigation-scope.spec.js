@@ -134,7 +134,8 @@ test("footer links are spaced framed keys without main-nav tiles", async ({
 });
 
 // The header brand is a flame-wrapped mark and a drawn wordmark; its link
-// keeps the "Last Layer" name.
+// keeps the "Last Layer" name. By day both are drawn in LCD ink inside a
+// green display window; by night they sit on the black plate in neon.
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 667, height: 375 },
@@ -152,10 +153,65 @@ for (const viewport of [
     const logo = brand.locator(".brand-logo");
     await expect(logo).toHaveAttribute("aria-hidden", "true");
     await expect(logo.locator(".brand-mark i")).toHaveCount(4);
-    // By day the logo is the plain mark; the fireball burns only at night.
-    await expect(logo.locator("svg.brand-flame")).toBeHidden();
+    const flame = logo.locator("svg.brand-flame");
+    const inside = (inner, outer) =>
+      inner.x >= outer.x &&
+      inner.y >= outer.y &&
+      inner.x + inner.width <= outer.x + outer.width &&
+      inner.y + inner.height <= outer.y + outer.height;
+    // By day the brand is an LCD: the window's green in a charcoal bezel,
+    // with the fireball, the mark's cells and the wordmark in its one ink.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(flame).toBeVisible();
+    const lcd = await brand.evaluate((el) => {
+      const css = getComputedStyle(el);
+      const resolve = (value) => {
+        const probe = document.createElement("i");
+        probe.style.color = value;
+        el.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      };
+      const ink = resolve("var(--lcd-ink)");
+      return {
+        face: css.backgroundColor === resolve("var(--lcd-bg)"),
+        bezel: css.borderTopColor === resolve("var(--bezel)"),
+        frame: parseFloat(css.borderTopWidth),
+        cells: [...el.querySelectorAll(".brand-mark i")].every(
+          (cell) => getComputedStyle(cell).backgroundColor === ink,
+        ),
+        flame: resolve("var(--flame-top)") === ink,
+        wordmark: resolve("var(--brand-top)") === ink,
+      };
+    });
+    expect(lcd).toEqual({
+      face: true,
+      bezel: true,
+      frame: 3,
+      cells: true,
+      flame: true,
+      wordmark: true,
+    });
+    // Everything drawn on the display stays inside its window.
+    const glass = await brand.boundingBox();
+    expect(inside(await flame.boundingBox(), glass), "flame on the LCD").toBe(
+      true,
+    );
+    expect(
+      inside(await wordmark.boundingBox(), glass),
+      "wordmark on the LCD",
+    ).toBe(true);
+    expect(
+      inside(glass, await page.locator(".header").boundingBox()),
+      "LCD inside the header",
+    ).toBe(true);
     await page.emulateMedia({ colorScheme: "dark" });
-    await expect(logo.locator("svg.brand-flame")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // By night there is no window: the neon brand sits on the plate.
+    await expect(brand).toHaveCSS("border-top-width", "0px");
+    await expect(brand).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(flame).toBeVisible();
     const [mark, header, tray, logoBox] = await Promise.all([
       wordmark.boundingBox(),
       page.locator(".header").boundingBox(),
@@ -164,7 +220,7 @@ for (const viewport of [
     ]);
     // The flame overhangs the logo but stays inside the header and clear of
     // the wordmark.
-    const fire = await logo.locator("svg.brand-flame").boundingBox();
+    const fire = await flame.boundingBox();
     expect(fire.x).toBeGreaterThanOrEqual(header.x);
     expect(fire.y).toBeGreaterThanOrEqual(header.y);
     expect(fire.y + fire.height).toBeLessThanOrEqual(header.y + header.height);
@@ -254,9 +310,9 @@ for (const viewport of [
 // for assistive tech only and the page starts with content (or a slim row of
 // page actions) right under the nav. By night only the current button is
 // underlined, in its own color, without touching a wrapped row below. By day
-// the buttons are chassis switches: the current one is pressed in with its
-// indicator LED lit green, and the rest stand raised with their LEDs off and
-// plain frames.
+// the buttons are chassis switches with an LED lens set into each key: the
+// current one is pressed in with its LED lit in that destination's night
+// color, and the rest stand raised with their LEDs off and plain frames.
 for (const viewport of [
   { width: 1280, height: 800 },
   { width: 320, height: 720 },
@@ -271,8 +327,11 @@ for (const viewport of [
     const navigation = page.getByRole("navigation", {
       name: "Main navigation",
     });
+    // Each destination's sticker color by night, which its LED takes by day.
+    const night = {};
     for (const theme of ["dark", "light"]) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       for (const label of [
         "Dashboard",
         "Courses",
@@ -303,21 +362,6 @@ for (const viewport of [
           const sticker = (b) => resolve(b, "--c");
           const drop = (b) => new DOMMatrix(getComputedStyle(b).transform).f;
           const bulb = (b) => getComputedStyle(b, "::before").backgroundColor;
-          // Where each bulb sits on the page, against its key's frame.
-          const bulbs = keys.map((b) => {
-            const box = b.getBoundingClientRect();
-            const css = getComputedStyle(b);
-            const lamp = getComputedStyle(b, "::before");
-            const top =
-              box.top + parseFloat(css.borderTopWidth) + parseFloat(lamp.top);
-            return {
-              row: b.offsetTop,
-              top,
-              bottom: top + parseFloat(lamp.height),
-              keyTop: box.top,
-              positioned: lamp.position,
-            };
-          });
           return {
             fill: style.backgroundColor,
             cut: parseFloat(style.getPropertyValue("--cut")),
@@ -336,13 +380,15 @@ for (const viewport of [
             ).length,
             drop: drop(el),
             othersDrop: others.map(drop),
-            lit: bulb(el) === resolve(el, "--led-on"),
-            othersLit: others.filter((b) => bulb(b) === resolve(b, "--led-on"))
-              .length,
+            sticker: sticker(el),
+            led: bulb(el),
             othersOff: others.filter(
               (b) => bulb(b) === resolve(b, "--bulb-off"),
             ).length,
-            ledSticker: bulb(el) === sticker(el),
+            // The LED is a flex item of the key, not placed on the chassis.
+            ledsInKeys: keys.every(
+              (b) => getComputedStyle(b, "::before").position === "static",
+            ),
             frames: new Set(keys.map((b) => getComputedStyle(b).borderTopColor))
               .size,
             keyFrames: keys.filter(
@@ -350,7 +396,6 @@ for (const viewport of [
                 getComputedStyle(b).borderTopColor ===
                 resolve(b, "--key-frame"),
             ).length,
-            bulbs,
           };
         });
         expect(key.overflow, `${label} key has no layout overflow`).toBe(false);
@@ -366,32 +411,21 @@ for (const viewport of [
           expect(key.othersDrop, "other switches stand raised").toEqual(
             key.othersDrop.map(() => 0),
           );
-          // One indicator color for every destination, never the sticker.
-          expect(key.lit, `${theme} ${label} LED is lit`).toBe(true);
-          expect(key.ledSticker, `${label} LED is not its sticker`).toBe(false);
-          expect(key.othersLit, "other LEDs are off").toBe(0);
+          // The lit LED glows in the destination's night color; the rest
+          // are off. Each sits inside its key.
+          expect(key.led, `${theme} ${label} LED takes its night color`).toBe(
+            night[label],
+          );
           expect(key.othersOff, "other LEDs show the off color").toBe(
             key.others.length,
           );
+          expect(key.ledsInKeys, "LEDs are part of their keys").toBe(true);
           expect(key.frames, "every switch shares one frame color").toBe(1);
           expect(key.keyFrames, "every frame is the plain key frame").toBe(
             key.others.length + 1,
           );
-          // Bulbs sit on the chassis above their switches, clear of the keys,
-          // and each row's bulbs line up whether or not a switch is pressed.
-          for (const bulb of key.bulbs) {
-            expect(bulb.positioned).toBe("absolute");
-            expect(bulb.bottom, "bulb sits above its switch").toBeLessThan(
-              bulb.keyTop - 2,
-            );
-          }
-          for (const bulb of key.bulbs)
-            for (const other of key.bulbs.filter((b) => b.row === bulb.row))
-              expect(
-                Math.abs(bulb.top - other.top),
-                `${theme} ${label} bulbs line up`,
-              ).toBeLessThan(0.5);
         } else {
+          night[label] = key.sticker;
           const keyBox = await button.boundingBox();
           const band = await paintedUnderline(page, keyBox, key);
           expect(band, `${label} underline is painted`).not.toBeNull();

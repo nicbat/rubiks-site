@@ -178,11 +178,11 @@
   gap: 10px;
   margin: 0;
   padding: 14px 16px;
-  background: var(--lcd-bg);
+  background: var(--instrument-lcd);
   border-radius: var(--radius);
   box-shadow:
     inset 0 3px 6px #00000059,
-    var(--segment-lip);
+    var(--instrument-window-ring);
 }
 .dashboard-today dl > div {
   display: flex;
@@ -387,29 +387,75 @@
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
+/* Learning set: a recessed rack of the first four cases, one bay each,
+   with a narrow last bay counting the rest. Seams divide the bays (each
+   draws its right and bottom seam; the rack clips the outer ones). Bays are
+   labels, not controls, so they stay flat. */
 .learning-set-preview {
+  /* Unlit squares take the well's own tone so they don't sink into it. */
+  --diagram-muted: var(--well-diagram-muted);
   list-style: none;
   padding: 0;
   margin: 16px 0 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  display: flex;
+  overflow: hidden;
+  background: var(--well);
+  border-radius: calc(var(--radius-lg) * 1.5);
+  box-shadow: var(--well-shadow);
 }
 .learning-set-preview li {
+  flex: 1 1 0;
   min-width: 0;
   display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 16px 18px;
   overflow-wrap: anywhere;
+  box-shadow:
+    1px 0 0 var(--well-line),
+    0 1px 0 var(--well-line);
 }
 .learning-set-preview svg {
-  width: 72px;
-  height: 72px;
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
   max-width: 100%;
 }
+.learning-set-preview strong {
+  align-self: end;
+}
 .learning-set-preview small {
+  align-self: start;
   color: var(--muted);
+}
+.learning-set-preview .learning-set-more {
+  flex: 0 0 auto;
+  grid-template-columns: auto;
+  justify-items: center;
+  padding-inline: 26px;
+  text-align: center;
+}
+.learning-set-more strong {
+  font: var(--display-weight) 22px/1 var(--font-display);
+  font-stretch: var(--display-stretch);
+}
+/* Narrower racks stack each bay: the diagram over its name and status. */
+@media (max-width: 1000px) {
+  .learning-set-preview li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 6px;
+    padding: 16px 10px;
+    text-align: center;
+  }
+  .learning-set-preview svg {
+    grid-row: auto;
+  }
+  .learning-set-preview .learning-set-more {
+    padding-inline: 16px;
+  }
 }
 .recent-active-days {
   list-style: none;
@@ -431,8 +477,18 @@
   grid-template-columns: minmax(0, 640px);
   justify-content: center;
 }
-@media (max-width: 500px) {
+/* Phones rack the bays two by two, with the count in a strip below. */
+@media (max-width: 600px) {
   .learning-set-preview {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-set-preview .learning-set-more {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 8px;
+    padding-block: 12px;
   }
 }

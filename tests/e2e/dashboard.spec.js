@@ -167,7 +167,9 @@ for (const theme of ["light", "dark"])
         const box = await control.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(-1);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // Firefox can report a 44px target as 43.999969 after scrolling.
+        // Normalize floating-point noise while retaining the 44px minimum.
+        expect(Math.round(box.height * 1000) / 1000).toBeGreaterThanOrEqual(44);
       }
       await captureScreenshot(page, {
         path: info.outputPath("my-learning.png"),
@@ -198,7 +200,9 @@ for (const theme of ["light", "dark"])
         const box = await control.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(-1);
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // Firefox can report a 44px target as 43.999969 after scrolling.
+        // Normalize floating-point noise while retaining the 44px minimum.
+        expect(Math.round(box.height * 1000) / 1000).toBeGreaterThanOrEqual(44);
       }
       await page.getByRole("button", { name: "Start hidden practice" }).click();
       await expect(page).toHaveURL(/\/practice$/);
@@ -365,7 +369,17 @@ for (const theme of ["light", "dark"])
           overlaps,
           lcd:
             getComputedStyle(lcdWindow).backgroundColor ===
-            resolve(today, "--lcd-bg"),
+            resolve(today, "--instrument-lcd"),
+          // The window against its instrument, and the tray against the page.
+          windowApart:
+            getComputedStyle(lcdWindow).backgroundColor !==
+            resolve(today, "--plate"),
+          trayApart:
+            getComputedStyle(document.querySelector(".quick-actions"))
+              .backgroundColor !== resolve(document.documentElement, "--page"),
+          rims: [lcdWindow, document.querySelector(".quick-actions")].map(
+            (el) => getComputedStyle(el).boxShadow,
+          ),
           digits: [...lcdWindow.querySelectorAll("dd")].every(
             (dd) => getComputedStyle(dd).color === resolve(today, "--lcd-ink"),
           ),
@@ -391,9 +405,71 @@ for (const theme of ["light", "dark"])
             (selector) =>
               getComputedStyle(document.querySelector(selector)).boxShadow,
           ),
+          rack: (() => {
+            const rack = document.querySelector(".learning-set-preview");
+            const box = rack.getBoundingClientRect();
+            const bays = [...rack.children];
+            const boxes = bays.map((bay) => bay.getBoundingClientRect());
+            return {
+              recessed:
+                getComputedStyle(rack).backgroundColor ===
+                resolve(rack, "--well"),
+              bays: bays.length,
+              // The bays tile the rack edge to edge, with nothing loose.
+              covered:
+                boxes.reduce((sum, b) => sum + b.width * b.height, 0) /
+                (box.width * box.height),
+              held: bays.every((bay) => bay.scrollWidth <= bay.clientWidth),
+              // How far the diagrams' unlit squares stand from the well.
+              unlit: (() => {
+                const luminance = (rgb) => {
+                  const [r, g, b] = rgb.match(/[\d.]+/g).map((v) => {
+                    const c = v / 255;
+                    return c <= 0.03928
+                      ? c / 12.92
+                      : ((c + 0.055) / 1.055) ** 2.4;
+                  });
+                  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const well = luminance(getComputedStyle(rack).backgroundColor);
+                const fills = [...rack.querySelectorAll("svg rect")]
+                  .map((rect) => getComputedStyle(rect).fill)
+                  .filter(
+                    (fill) => fill === resolve(rack, "--well-diagram-muted"),
+                  );
+                const [hi, lo] = [well, luminance(fills[0])].sort(
+                  (a, b) => b - a,
+                );
+                return {
+                  count: fills.length,
+                  contrast: (hi + 0.05) / (lo + 0.05),
+                };
+              })(),
+              more: rack
+                .querySelector(".learning-set-more")
+                .textContent.trim()
+                .replace(/\s+/g, " "),
+            };
+          })(),
           fits: document.documentElement.scrollWidth <= innerWidth,
         };
       });
+      // The learning set is a recessed rack: four case bays and a count of
+      // the rest, filling it with no loose parts.
+      expect(look.rack.recessed, "the rack is a well").toBe(true);
+      expect(look.rack.bays).toBe(5);
+      expect(look.rack.covered, "bays fill the rack").toBeGreaterThan(0.98);
+      expect(look.rack.covered).toBeLessThan(1.02);
+      expect(look.rack.held, "each bay holds its content").toBe(true);
+      expect(
+        look.rack.unlit.count,
+        "unlit squares use the well's tone",
+      ).toBeGreaterThan(0);
+      expect(
+        look.rack.unlit.contrast,
+        "unlit squares stand clear of the well",
+      ).toBeGreaterThanOrEqual(1.3);
+      expect(look.rack.more).toMatch(/^\+\d+ more$/);
       expect(look.stickers, "a whole cube's three visible faces").toBe(27);
       // The hero cube at full size beside the course, smaller in the corner
       // on phones.
@@ -406,6 +482,16 @@ for (const theme of ["light", "dark"])
       for (const key of look.keys)
         expect(key).toEqual({ sticker: true, corner: true });
       expect(look.well, "keys sit in a well").not.toBe("rgba(0, 0, 0, 0)");
+      expect(look.trayApart, "the tray is not the page's color").toBe(true);
+      expect(look.windowApart, "the window is not its plate's color").toBe(
+        true,
+      );
+      if (theme === "dark") {
+        // By night each recess has a lit rim: green for the LCD window,
+        // the brand's purple for the tray.
+        expect(look.rims[0]).toContain("rgba(43, 255, 136");
+        expect(look.rims[1]).toContain("rgba(157, 60, 255");
+      }
       // The demo learner is part-way through a course.
       expect(look.lit).toBeGreaterThan(0);
       expect(look.litColor, "done sections light their LED").toBe(true);

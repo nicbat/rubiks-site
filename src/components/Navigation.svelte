@@ -3,6 +3,7 @@
   import Button from "../lib/components/ui/button/button.svelte";
   import Wordmark from "./Wordmark.svelte";
   import BrandLogo from "./BrandLogo.svelte";
+  import ThemeSwitch from "./ThemeSwitch.svelte";
 
   let { model } = $props();
 </script>
@@ -54,6 +55,7 @@
             : {}}>{@html icon(i)}{label}</Button
         >{/each}
     </nav>
+    <ThemeSwitch />
   </div>
 {/snippet}
 {@render content(model)}

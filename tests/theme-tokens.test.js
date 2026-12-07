@@ -88,8 +88,18 @@ test("light is a molded beige case, not black and neon", () => {
   assert.ok(
     contrast(color(light, "--signal-ink"), color(light, "--mod-key")) >= 4.5,
   );
-  // One indicator color, distinct from the unlit LED.
+  // One indicator green, distinct from the unlit LED. The nav keys' own
+  // LEDs light in the night theme's sticker colors, one per cube face.
   assert.notEqual(color(light, "--led-on"), color(light, "--bulb-off"));
+  const leds = ["red", "orange", "yellow", "green", "blue", "white"].map(
+    (face) => {
+      const led = color(light, `--led-${face}`);
+      assert.equal(led, color(dark, `--cube-${face}`), `${face} nav LED`);
+      assert.notEqual(led, color(light, "--bulb-off"));
+      return led;
+    },
+  );
+  assert.equal(new Set(leds).size, 6);
   assert.notEqual(color(light, "--flame-top"), color(dark, "--brand-top"));
   // The cube's plastic between stickers stays black.
   assert.ok(luminance(color(light, "--housing")) < 0.01);
@@ -110,11 +120,53 @@ test("dark keeps its black plates and neon brand frames", () => {
   assert.equal(color(dark, "--flame-top"), "#ff2a6d");
 });
 
+test("by night, recesses stand apart from the black that holds them", () => {
+  // The function-key tray on the page, and Today's window on its plate.
+  assert.ok(contrast(color(dark, "--well"), color(dark, "--page")) >= 1.1);
+  assert.ok(
+    contrast(color(dark, "--instrument-lcd"), color(dark, "--plate")) >= 1.1,
+  );
+  // Each is a hue, not a grey: violet for wells, green for the window.
+  const channels = (hex) =>
+    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [wellR, wellG, wellB] = channels(color(dark, "--well"));
+  assert.ok(wellB > wellR && wellR > wellG);
+  const [lcdR, lcdG, lcdB] = channels(color(dark, "--instrument-lcd"));
+  assert.ok(lcdG > lcdR && lcdG > lcdB);
+  // Readouts stay readable on the window in both themes.
+  for (const theme of [light, dark])
+    assert.ok(
+      contrast(color(theme, "--lcd-ink"), color(theme, "--instrument-lcd")) >=
+        4.5,
+    );
+});
+
+test("a diagram's unlit squares stay visible in a well", () => {
+  for (const theme of [light, dark]) {
+    const onPanel = contrast(
+      color(theme, "--diagram-muted"),
+      color(theme, "--surface"),
+    );
+    const inWell = contrast(
+      color(theme, "--well-diagram-muted"),
+      color(theme, "--well"),
+    );
+    // At least as clear as on a panel, and never the well's own tone.
+    assert.ok(
+      inWell >= onPanel,
+      `${inWell} in the well, ${onPanel} on a panel`,
+    );
+    assert.ok(inWell >= 1.3);
+  }
+});
+
 test("text on each theme's surfaces stays readable", () => {
   const pairs = [
     ["--ink", "--page"],
     ["--muted", "--page"],
     ["--muted", "--surface"],
+    ["--ink", "--well"],
+    ["--muted", "--well"],
     ["--title", "--page"],
     ["--title", "--surface"],
     ["--blue", "--surface"],
